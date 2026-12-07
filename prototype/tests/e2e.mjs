@@ -1,0 +1,78 @@
+// End-to-end run of the three tester tasks on the built site, on a phone-sized screen.
+// Usage: node tests/e2e.mjs http://localhost:8765/move-pitch-deck/app/ [screenshot-dir]
+import { createRequire } from "node:module";
+const { chromium, devices } = createRequire(import.meta.url)("playwright");
+
+const BASE = process.argv[2] ?? "http://localhost:3000/";
+const SHOTS = process.argv[3];
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ ...devices["iPhone 13"] });
+const page = await ctx.newPage();
+const errors = [];
+page.on("pageerror", (e) => errors.push(String(e)));
+page.on("dialog", (d) => d.accept());
+let n = 0;
+const shot = async (name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${String(++n).padStart(2, "0")}-${name}.png` }); };
+const step = (msg) => console.log("✓", msg);
+
+await page.goto(BASE);
+await page.waitForURL(/\/join\/?$/);
+await shot("signup");
+await page.getByTestId("name").fill("Tester");
+await page.getByTestId("consent").check();
+await page.getByTestId("verify").click();
+await page.getByTestId("verified").waitFor();
+await page.getByTestId("continue").click();
+await page.getByTestId("plan-p-padel").waitFor();
+await shot("tonight");
+step("signed up and landed on Tonight");
+
+// Task 1: find a plan starting tonight and join it.
+await page.getByTestId("plan-p-padel").click();
+await page.getByTestId("join").waitFor();
+await shot("plan");
+await page.getByTestId("join").click();
+await page.getByTestId("joined").waitFor();
+await shot("joined");
+step("task 1: joined Padel 2 v 2");
+
+// Task 2: post your own plan.
+await page.goto(BASE + "new/");
+await page.getByTestId("title").fill("Sunset walk on the beach");
+await page.getByTestId("starts-60").click();
+await page.getByTestId("place").fill("Bogatell beach, lifeguard tower");
+await shot("post");
+await page.getByTestId("publish").click();
+await page.getByText("You're hosting ✓").waitFor();
+await page.waitForTimeout(6500); // simulated neighbours join
+await shot("hosting");
+const going = await page.locator(".people .person").count();
+if (going < 2) throw new Error("nobody joined the posted plan");
+step(`task 2: posted a plan, ${going} people going`);
+
+// Task 3: show up, check in, rate, see the new score.
+await page.goto(BASE + "plan/?id=p-padel");
+await page.getByTestId("jump").click();
+await page.getByTestId("checkin").click();
+await page.getByTestId("go-rate").click();
+await page.getByTestId("star-marta-5").click();
+await page.getByTestId("star-ana-4").click();
+await shot("rate");
+await page.getByTestId("send-ratings").click();
+await page.getByTestId("delta").waitFor();
+const delta = await page.getByTestId("delta").innerText();
+const completed = await page.getByTestId("completed-count").innerText();
+await shot("score");
+if (!/was 65 → now 7\d/.test(delta)) throw new Error("unexpected score change: " + delta);
+step(`task 3: rated the group, score ${delta}, completed plans ${completed}`);
+
+// Persistence: reload and the score and plan state survive.
+await page.reload();
+await page.getByTestId("my-score").waitFor();
+step("data survives a reload: " + (await page.getByTestId("my-score").innerText()));
+
+await page.goto(BASE + "tester/");
+await shot("tester");
+console.log(errors.length ? "page errors: " + errors.join(" | ") : "no page errors");
+await browser.close();
+if (errors.length) process.exit(1);
