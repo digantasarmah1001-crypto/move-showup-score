@@ -37,7 +37,6 @@ function PlanDetail() {
 
   return (
     <div className="stack">
-      <Link href="/" className="muted small">← Tonight</Link>
       <h1 className="h-plan">{CATEGORY_ICON[plan.category]} {plan.title}</h1>
       <div className="card">
         <div>🕢 <b>{clock(plan.startsAt)}</b> · {relative(plan.startsAt, t)}</div>

@@ -6,7 +6,13 @@ import { useDB } from "@/lib/useDB";
 import { me, resetClock, scoreOf } from "@/lib/store";
 import { ScoreBadge } from "./ui";
 
-const OPEN_ROUTES = ["/join", "/tester"];
+const OPEN_ROUTES = ["/welcome", "/join", "/tester"];
+
+// Where the on-screen back button goes when there is no in-app history (e.g. a shared link).
+function parentOf(path: string) {
+  if (path.startsWith("/join")) return "/welcome";
+  return "/";
+}
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const db = useDB();
@@ -16,16 +22,27 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const open = OPEN_ROUTES.some((r) => path.startsWith(r));
 
   useEffect(() => {
-    if (db && !user && !open) router.replace("/join");
+    if (db && !user && !open) router.replace("/welcome");
   }, [db, user, open, router]);
 
   if (!db) return <div className="app"><div className="loading">Loading…</div></div>;
   if (!user && !open) return <div className="app"><div className="loading">…</div></div>;
 
+  // The welcome screen is the first thing the app shows: full screen, no header or tabs.
+  if (path.startsWith("/welcome")) return <div className="app app-welcome">{children}</div>;
+
   const s = user ? scoreOf(db, user.id) : null;
+  const showBack = path !== "/";
+  const goBack = () => {
+    if (window.history.length > 1) router.back();
+    else router.push(parentOf(path));
+  };
   return (
     <div className="app">
       <header className="top">
+        {showBack && (
+          <button className="back" onClick={goBack} aria-label="Back" data-testid="back">←</button>
+        )}
         <Link href="/" className="brand">
           {/* eslint-disable-next-line @next/next/no-img-element -- static export, tiny SVG */}
           <img src={`${process.env.NEXT_PUBLIC_BASE_PATH}/logo.svg`} alt="" width={26} height={26} /> MOVE!

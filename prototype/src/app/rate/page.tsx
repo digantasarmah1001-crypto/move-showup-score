@@ -34,7 +34,7 @@ function RateForm() {
   function send() {
     const before = scoreOf(db!, db!.me!).score;
     submitRatings(plan!.id, others.map((u) => ({ rateeId: u.id, showedUp: v(u.id).showedUp, stars: v(u.id).showedUp ? v(u.id).stars : null })));
-    router.push(`/me?before=${before}&plan=${plan!.id}`);
+    router.replace(`/me?before=${before}&plan=${plan!.id}`);
   }
 
   return (

@@ -16,6 +16,16 @@ const shot = async (name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS
 const step = (msg) => console.log("✓", msg);
 
 await page.goto(BASE);
+await page.waitForURL(/\/welcome\/?$/);
+await page.getByTestId("get-started").waitFor();
+await shot("welcome");
+step("app opens on the welcome screen");
+await page.getByTestId("get-started").click();
+await page.waitForURL(/\/join\/?$/);
+await page.getByTestId("back").click();
+await page.waitForURL(/\/welcome\/?$/);
+step("back button on sign-up returns to welcome");
+await page.getByTestId("get-started").click();
 await page.waitForURL(/\/join\/?$/);
 await shot("signup");
 await page.getByTestId("name").fill("Tester");
@@ -35,6 +45,14 @@ await page.getByTestId("join").click();
 await page.getByTestId("joined").waitFor();
 await shot("joined");
 step("task 1: joined Padel 2 v 2");
+await page.getByTestId("back").click();
+await page.getByTestId("plan-p-padel").waitFor();
+step("on-screen back from a plan returns to Tonight");
+await page.getByTestId("plan-p-padel").click();
+await page.getByTestId("joined").waitFor();
+await page.goBack();
+await page.getByTestId("plan-p-padel").waitFor();
+step("phone/browser back from a plan returns to Tonight");
 
 // Task 2: post your own plan.
 await page.goto(BASE + "new/");
