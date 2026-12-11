@@ -1,472 +1,563 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>MOVE! · HW2 prototype board</title>
+<html lang="en"><head><meta charset="utf-8"><title>MOVE! · HW2 customer journey board</title>
 <style>
-:root{--ink:#0E1116;--card:#161B22;--line:#2A313C;--lime:#D6F93C;--olive:#5E7A00;--muted:#6E7580;--soft:#F4F5F2;--bad:#E05A4B;--mid:#E0A82E}
+:root{--ink:#0E1116;--lime:#D6F93C;--olive:#5E7A00;--muted:#6E7580;--soft:#F4F5F2;--bad:#E05A4B;--mid:#E0A82E}
 *{box-sizing:border-box}
 body{margin:0;background:#E6E8EB;font-family:Arial,Helvetica,sans-serif;color:var(--ink);padding:40px}
-.label{font-size:15px;color:#5a616b;margin:0 0 10px 4px;font-weight:700;letter-spacing:.3px}
-.frame{width:1600px;height:1000px;background:#fff;border-radius:18px;position:relative;overflow:hidden;margin-bottom:60px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.label{font-size:15px;color:#5a616b;margin:0 0 10px 4px;font-weight:700}
+.frame{width:1600px;height:1000px;background:#fff;border-radius:18px;position:relative;overflow:hidden;margin-bottom:60px}
 .frame.dark{background:var(--ink);color:#F2F4EE}
-.pad{position:absolute;inset:56px 64px}
+.pad{position:absolute;left:64px;right:64px;top:56px}
 .kick{font-size:16px;font-weight:700;color:var(--olive);letter-spacing:.6px;text-transform:uppercase}
 .dark .kick{color:var(--lime)}
 h1{font-size:44px;margin:8px 0 0;line-height:1.1}
-h2{font-size:22px;margin:0 0 10px}
 .sub{font-size:19px;color:var(--muted);margin-top:10px}
 .dark .sub{color:#9DA5B0}
 .box{position:absolute;border:2px solid var(--ink);border-radius:14px;background:#fff;padding:14px 16px;font-size:15px;line-height:1.35}
-.box.dk{background:var(--ink);color:#F2F4EE;border-color:var(--ink)}
+.box.dk{background:var(--ink);color:#F2F4EE}
 .box.lime{background:#F3FBD2;border-color:var(--olive)}
-.box.dash{border-style:dashed;border-color:#9aa1ab;color:#6E7580;background:#fafafa}
-.box .t{font-weight:700;font-size:17px;margin-bottom:6px}
-.box .m{font-family:"SFMono-Regular",Menlo,Consolas,monospace;font-size:13px;color:#3d434c;line-height:1.5}
-.box.dk .m{color:#CDD2D8}
+.t{font-weight:700;font-size:17px;margin-bottom:6px}
 .chip{display:inline-block;background:var(--soft);border:1.5px solid #d5d9dd;border-radius:20px;padding:5px 12px;font-size:14px;margin:0 6px 8px 0}
 .chip b{color:var(--olive)}
-.big{font-size:64px;font-weight:700;line-height:1;color:var(--ink)}
+.big{font-size:64px;font-weight:700;line-height:1}
 .big.lime{color:var(--olive)}
 .cap{font-size:14px;color:var(--muted);margin-top:6px;line-height:1.35}
+.lane{font-size:13px;font-weight:700;letter-spacing:.8px;color:#9aa1ab;text-transform:uppercase}
 svg.ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.phone{position:absolute;width:232px;max-width:232px;box-sizing:border-box;border-radius:26px;border:6px solid #0E1116;overflow:hidden;background:#0E1116;box-shadow:0 6px 18px rgba(0,0,0,.18)}
-.phone img{display:block;width:100%}
-.step{position:absolute;width:34px;height:34px;border-radius:50%;background:var(--lime);color:var(--ink);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:16px;border:2px solid var(--ink)}
-.note{position:absolute;font-size:14.5px;line-height:1.35;color:#2c3138;width:216px}
-.note b{display:block;font-size:16px;margin-bottom:2px}
 table.map{border-collapse:collapse;font-size:19px;width:100%}
 table.map td{padding:12px 18px;border-bottom:1px solid #2A313C;vertical-align:top}
-table.map td:first-child{color:var(--lime);font-weight:700;width:220px}
-table.map td.q{color:#CDD2D8}
-table.map td.f{color:#8C939D;width:260px;text-align:right}
-.ent{position:absolute;width:300px;border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff;font-size:14px}
-.ent .h{background:var(--ink);color:var(--lime);font-weight:700;padding:9px 14px;font-size:16px}
-.ent .r{padding:5px 14px;border-top:1px solid #eceef0;font-family:Menlo,Consolas,monospace;font-size:13px;display:flex;justify-content:space-between}
-.ent .r span:last-child{color:#8a919b}
-.ent .r.k span:first-child{font-weight:700}
-.st{position:absolute;border:2.5px solid var(--ink);border-radius:30px;background:#fff;padding:12px 18px;font-weight:700;font-size:16px;text-align:center}
-.st.ok{background:var(--lime)}
-.st.no{background:#FDE8E5;border-color:var(--bad)}
-.st.half{background:#FFF4D9;border-color:var(--mid)}
-.eff{display:inline-block;border-radius:10px;padding:1px 8px;font-size:13px;font-weight:700;margin-left:6px}
-.eff.one{background:var(--ink);color:var(--lime)} .eff.half{background:var(--mid);color:#fff} .eff.zero{background:var(--bad);color:#fff}
-.lane{position:absolute;font-size:13px;font-weight:700;letter-spacing:.8px;color:#9aa1ab;text-transform:uppercase}
-.legend{position:absolute;font-size:13.5px;color:var(--muted)}
+table.map td:first-child{color:var(--lime);font-weight:700;width:200px}
+table.map td.q{color:#CDD2D8} table.map td.f{color:#8C939D;width:250px;text-align:right}
+
+/* real screen in a phone */
+.phone{position:absolute;width:232px;border-radius:26px;border:6px solid #0E1116;overflow:hidden;background:#0E1116;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.phone img{display:block;width:100%}
+/* low-fi wireframe phone */
+.wf{position:absolute;width:232px;height:395px;border:3px solid #555;border-radius:26px;background:#FAFAFA;padding:12px 12px;font-family:"Comic Sans MS","Comic Neue","Segoe Print",cursive,sans-serif;color:#444;overflow:hidden}
+.wf .bar{display:flex;align-items:center;gap:7px;border-bottom:2px solid #ddd;padding-bottom:8px;margin-bottom:9px;font-weight:700;font-size:13px}
+.wf .bk{width:24px;height:24px;border:2px solid #555;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;font-family:Arial}
+.wf .lg{width:20px;height:20px;border-radius:5px;background:#bbb}
+.wf .ring{margin-left:auto;width:24px;height:24px;border:2px solid #555;border-radius:50%;font-size:10px;display:flex;align-items:center;justify-content:center}
+.wf .h{font-weight:700;font-size:15px;margin:2px 0 6px}
+.wf .hh{font-weight:700;font-size:22px;line-height:1.1;margin:10px 0 8px}
+.wf .ln{height:8px;background:#ddd;border-radius:4px;margin:5px 0}
+.wf .cd{border:2px solid #999;border-radius:8px;padding:6px 8px;margin:6px 0;font-size:11px;line-height:1.3;background:#fff;position:relative}
+.wf .cd .r{position:absolute;right:6px;top:6px;width:26px;height:26px;border:2px solid #555;border-radius:50%;font-size:10px;display:flex;align-items:center;justify-content:center;background:#fff}
+.wf .fld{border:1.8px solid #aaa;border-radius:6px;padding:5px 7px;font-size:11px;color:#888;margin:4px 0;background:#fff}
+.wf .lb{font-size:10px;color:#888;margin-top:5px}
+.wf .btn{border:2.5px solid #333;border-radius:9px;text-align:center;padding:7px;font-weight:700;font-size:12px;margin-top:6px;background:#e6e6e6}
+.wf .btn.g{background:#fff;border-style:dashed}
+.wf .btn.off{color:#aaa;border-color:#bbb;background:#f2f2f2}
+.wf .chips span{display:inline-block;border:1.5px solid #999;border-radius:10px;padding:0 6px;font-size:10px;margin:0 2px 3px 0}
+.wf .chips span.on{background:#555;color:#fff}
+.wf .tabs{position:absolute;left:0;right:0;bottom:0;border-top:2px solid #ddd;display:flex;justify-content:space-around;font-size:10px;padding:7px 0;background:#f3f3f3}
+.wf .foot{position:absolute;left:12px;right:12px;bottom:12px}
+.wf .p{display:flex;align-items:center;gap:6px;font-size:11px;margin:5px 0}
+.wf .av{width:18px;height:18px;border-radius:50%;background:#ccc;border:1.5px solid #999;flex:none}
+.wf .seg{margin-left:auto;font-size:9px;border:1.5px solid #999;border-radius:7px;padding:0 4px}
+.wf .st{font-size:13px;letter-spacing:1px}
+.wf .bigr{width:70px;height:70px;border:3px solid #555;border-radius:50%;margin:6px auto 4px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700}
+.wf .g2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.wf .ico{display:inline-block;width:20px;height:20px;border-radius:6px;background:#ddd;vertical-align:middle;margin-right:6px}
+
+.tag{position:absolute;font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#8a919b}
+.arrow{position:absolute;font-size:34px;color:#0E1116;font-weight:700}
+.stage{position:absolute;font-size:15px;font-weight:700;color:var(--ink);background:var(--lime);border:2px solid var(--ink);border-radius:20px;padding:4px 14px}
+.say{position:absolute;font-size:15px;line-height:1.4;color:#2c3138}
+.say b{display:block;font-size:13px;letter-spacing:.6px;text-transform:uppercase;color:#8a919b;margin-bottom:2px}
+.say i{color:#0E1116}
+.backnote{display:inline-block;margin-top:6px;font-size:13.5px;background:#F3FBD2;border:1.5px solid #5E7A00;border-radius:8px;padding:3px 8px;color:#2c3138}
 </style></head><body>
 
-<!-- ============================== 00 COVER ============================== -->
-<div class="label">00 · Cover: how the board is organised</div>
+<!-- ======================= 00 COVER ======================= -->
+<div class="label">00 · Cover</div>
 <div class="frame dark" id="f00"><div class="pad">
-  <div class="kick">HW2 · product prototype board</div>
-  <h1>MOVE! · Tonight's plans <span style="color:var(--lime)">+ show-up score</span></h1>
-  <div class="sub">One concrete feature, followed through the double diamond. Shown, not told.</div>
-  <table class="map" style="margin-top:30px">
-    <tr><td>Context</td><td class="q">Why, where, when, for whom?</td><td class="f">frames 02 · 03</td></tr>
-    <tr><td>Logic</td><td class="q">Architecture: how does the system work?</td><td class="f">frames 04 · 05 · 06 · 07</td></tr>
-    <tr><td>Artifact</td><td class="q">Interface: how do users interact with the system?</td><td class="f">frames 08 · 09 · 10</td></tr>
-    <tr><td>Process</td><td class="q">Double diamond: discover → define → develop → deliver</td><td class="f">frame 01</td></tr>
+  <div class="kick">HW2 · product prototype · customer journey</div>
+  <h1>Ana's evening with MOVE! <span style="color:var(--lime)">from opening the app to coming back</span></h1>
+  <div class="sub">Feature: tonight's plans + show-up score. Shown, not told.</div>
+  <table class="map" style="margin-top:28px">
+    <tr><td>Context</td><td class="q">Why, where, when, for whom?</td><td class="f">frames 01 · 02</td></tr>
+    <tr><td>Logic</td><td class="q">The journey, and where every tap and every back goes</td><td class="f">frames 03 · 04</td></tr>
+    <tr><td>Artifact</td><td class="q">How Ana uses it: wireframe → real screen, stage by stage</td><td class="f">frames 05 – 10</td></tr>
+    <tr><td>Test</td><td class="q">What we ask real users on Monday</td><td class="f">frame 11</td></tr>
   </table>
-  <div style="position:absolute;left:0;right:0;top:470px;display:flex;gap:18px;justify-content:space-between">
-    <img src="screens/03-tonight.png" style="width:150px;border-radius:14px;border:3px solid #2A313C"><img src="screens/04-plan.png" style="width:150px;border-radius:14px;border:3px solid #2A313C">
-    <img src="screens/05-joined.png" style="width:150px;border-radius:14px;border:3px solid #2A313C"><img src="screens/06-checkin.png" style="width:150px;border-radius:14px;border:3px solid #2A313C">
-    <img src="screens/07-rate.png" style="width:150px;border-radius:14px;border:3px solid #2A313C"><img src="screens/08-score.png" style="width:150px;border-radius:14px;border:3px solid #D6F93C">
-    <img src="screens/09-post.png" style="width:150px;border-radius:14px;border:3px solid #2A313C"><img src="screens/10-hosting.png" style="width:150px;border-radius:14px;border:3px solid #2A313C">
-  </div>
-  <div style="position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:space-between;font-size:16px;color:#8C939D">
-    <span>Live prototype: digantasarmah1001-crypto.github.io/move-pitch-deck/app</span>
-    <span>Code: move-showup-score · branch hw2-prototype</span>
-  </div>
-</div></div>
+</div>
+<div style="position:absolute;left:64px;right:64px;top:480px;display:flex;justify-content:space-between">
+  <img src="screens/01-welcome.png" style="width:150px;border-radius:14px;border:3px solid #D6F93C"><img src="screens/02-signup.png" style="width:150px;border-radius:14px;border:3px solid #2A313C">
+  <img src="screens/03-tonight.png" style="width:150px;border-radius:14px;border:3px solid #2A313C"><img src="screens/04-plan.png" style="width:150px;border-radius:14px;border:3px solid #2A313C">
+  <img src="screens/05-joined.png" style="width:150px;border-radius:14px;border:3px solid #2A313C"><img src="screens/06-checkin.png" style="width:150px;border-radius:14px;border:3px solid #2A313C">
+  <img src="screens/07-rate.png" style="width:150px;border-radius:14px;border:3px solid #2A313C"><img src="screens/08-score.png" style="width:150px;border-radius:14px;border:3px solid #D6F93C">
+  <img src="screens/09-post.png" style="width:150px;border-radius:14px;border:3px solid #2A313C">
+</div>
+<div style="position:absolute;left:64px;right:64px;bottom:40px;display:flex;justify-content:space-between;font-size:16px;color:#8C939D">
+  <span>Live prototype: digantasarmah1001-crypto.github.io/move-pitch-deck/app</span><span>works on Android and iPhone · back button on every screen</span>
+</div>
+</div>
 
-<!-- ============================== 01 DOUBLE DIAMOND ============================== -->
-<div class="label">01 · Process: double diamond</div>
+<!-- ======================= 01 DOUBLE DIAMOND ======================= -->
+<div class="label">01 · Context: how we got to this feature (double diamond)</div>
 <div class="frame" id="f01"><div class="pad">
   <div class="kick">Process</div>
-  <h1>From a pile of research to one feature you can test</h1>
+  <h1>From what newcomers told us to one journey we can test</h1>
 </div>
 <svg class="ov" viewBox="0 0 1600 1000">
   <polygon points="70,420 410,230 750,420 410,610" fill="#F4F5F2" stroke="#0E1116" stroke-width="2.5"/>
   <polygon points="850,420 1190,230 1530,420 1190,610" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/>
-  <line x1="410" y1="230" x2="410" y2="610" stroke="#c9cdd2" stroke-dasharray="6 6"/>
-  <line x1="1190" y1="230" x2="1190" y2="610" stroke="#c9cdd2" stroke-dasharray="6 6"/>
+  <line x1="410" y1="230" x2="410" y2="610" stroke="#c9cdd2" stroke-dasharray="6 6"/><line x1="1190" y1="230" x2="1190" y2="610" stroke="#c9cdd2" stroke-dasharray="6 6"/>
   <line x1="750" y1="420" x2="850" y2="420" stroke="#0E1116" stroke-width="2.5"/>
-  <text x="240" y="405" font-size="26" font-weight="700" text-anchor="middle">Discover</text>
-  <text x="240" y="435" font-size="15" fill="#6E7580" text-anchor="middle">diverge</text>
-  <text x="580" y="405" font-size="26" font-weight="700" text-anchor="middle">Define</text>
-  <text x="580" y="435" font-size="15" fill="#6E7580" text-anchor="middle">converge</text>
-  <text x="1020" y="405" font-size="26" font-weight="700" text-anchor="middle">Develop</text>
-  <text x="1020" y="435" font-size="15" fill="#6E7580" text-anchor="middle">diverge</text>
-  <text x="1360" y="405" font-size="26" font-weight="700" text-anchor="middle">Deliver</text>
-  <text x="1360" y="435" font-size="15" fill="#6E7580" text-anchor="middle">converge</text>
-  <circle cx="800" cy="420" r="9" fill="#0E1116"/><text x="800" y="452" font-size="14" font-weight="700" text-anchor="middle">problem</text>
-  <circle cx="1530" cy="420" r="9" fill="#5E7A00"/><text x="1530" y="452" font-size="14" font-weight="700" text-anchor="middle">feature</text>
+  <g font-size="26" font-weight="700" text-anchor="middle"><text x="240" y="405">Discover</text><text x="580" y="405">Define</text><text x="1020" y="405">Develop</text><text x="1360" y="405">Deliver</text></g>
+  <g font-size="15" fill="#6E7580" text-anchor="middle"><text x="240" y="435">listen</text><text x="580" y="435">focus</text><text x="1020" y="435">sketch &amp; try</text><text x="1360" y="435">build &amp; test</text></g>
+  <circle cx="800" cy="420" r="9" fill="#0E1116"/><text x="800" y="455" font-size="14" font-weight="700" text-anchor="middle">problem</text>
+  <circle cx="1530" cy="420" r="9" fill="#5E7A00"/><text x="1530" y="455" font-size="14" font-weight="700" text-anchor="middle">journey</text>
 </svg>
 <div style="position:absolute;left:64px;right:64px;top:660px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px">
-  <div><div class="t" style="font-weight:700;margin-bottom:8px">What we heard</div>
-    <span class="chip"><b>80</b> people asked · clubs + gyms</span><span class="chip"><b>9</b> research threads</span><span class="chip"><b>226</b> sources</span><span class="chip"><b>7</b> competitors mapped</span></div>
-  <div><div class="t" style="font-weight:700;margin-bottom:8px">What we decided</div>
-    <span class="chip">segment <b>252,669</b> newcomers 25–44</span><span class="chip"><b>1.8×</b> lonelier</span><span class="chip"><b>28%</b> skip free events</span>
-    <div class="cap" style="font-size:15px;color:#0E1116;margin-top:4px"><i>How might we help a newcomer meet people tonight who actually show up?</i></div></div>
-  <div><div class="t" style="font-weight:700;margin-bottom:8px">What we tried</div>
-    <span class="chip">score only</span><span class="chip">viral recap loop</span><span class="chip" style="background:#F3FBD2;border-color:#5E7A00"><b>plans + score ✓</b></span><span class="chip"><b>8</b> low-fi screens</span><span class="chip">score A / B / <b>C</b></span></div>
-  <div><div class="t" style="font-weight:700;margin-bottom:8px">What we ship</div>
-    <span class="chip">working link</span><span class="chip"><b>3</b> tasks pass e2e</span><span class="chip">Monday test script</span><span class="chip">2 North Stars tracked</span></div>
+  <div><div class="t">What we heard</div><span class="chip"><b>80</b> people near clubs + gyms</span><span class="chip">"will they actually come?"</span><span class="chip">expat groups: nobody commits</span></div>
+  <div><div class="t">Who we chose</div><span class="chip"><b>252,669</b> newcomers 25–44</span><span class="chip"><b>1.8×</b> lonelier</span><span class="chip"><b>28%</b> skip free events</span>
+    <div class="cap" style="color:#0E1116;font-size:15px"><i>How might we help a newcomer meet people tonight who actually show up?</i></div></div>
+  <div><div class="t">What we tried</div><span class="chip">score only</span><span class="chip">viral recap loop</span><span class="chip" style="background:#F3FBD2;border-color:#5E7A00"><b>plans + score ✓</b></span><span class="chip">10 wireframes</span></div>
+  <div><div class="t">What we ship</div><span class="chip">working link</span><span class="chip">welcome screen + back buttons</span><span class="chip">Monday user test</span></div>
 </div>
 </div>
 
-<!-- ============================== 02 CONTEXT ============================== -->
+<!-- ======================= 02 CONTEXT ======================= -->
 <div class="label">02 · Context: why, where, when, for whom</div>
 <div class="frame" id="f02"><div class="pad">
   <div class="kick">Context</div>
   <h1>Free tonight, new in town, and nobody shows up</h1>
 </div>
-<!-- for whom -->
 <div class="box" style="left:64px;top:200px;width:700px;height:330px">
-  <div class="lane" style="position:static;margin-bottom:12px">For whom</div>
+  <div class="lane" style="margin-bottom:12px">For whom</div>
   <div style="display:flex;gap:20px;align-items:center">
     <div style="width:110px;height:110px;border-radius:50%;background:#3d7a5a;color:#fff;font-size:48px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">A</div>
     <div><div style="font-size:24px;font-weight:700">Ana, 29</div>
       <div style="font-size:16px;color:#3d434c;margin-top:4px">Moved from Lisbon 2 months ago · works in Poblenou · knows 3 people</div>
-      <div style="margin-top:10px"><span class="chip">free weekday evenings</span><span class="chip">uses expat WhatsApp groups</span><span class="chip">wants to do sport</span></div></div>
+      <div style="margin-top:10px"><span class="chip">free weekday evenings</span><span class="chip">Android phone</span><span class="chip">wants to do sport</span></div></div>
   </div>
-  <div style="margin-top:18px;font-size:16px"><b style="font-size:30px">252,669</b> people like Ana: foreign residents aged 25–44 in Barcelona · <b>~81,500</b> arrive every year</div>
+  <div style="margin-top:18px;font-size:16px"><b style="font-size:30px">252,669</b> people like Ana in Barcelona · <b>~81,500</b> new arrivals every year</div>
 </div>
-<!-- why -->
 <div class="box" style="left:796px;top:200px;width:740px;height:330px">
-  <div class="lane" style="position:static;margin-bottom:12px">Why</div>
+  <div class="lane" style="margin-bottom:12px">Why</div>
   <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:22px">
-    <div><div class="big lime">1.8×</div><div class="cap">lonelier than locals<br>(32.5% vs 17.8%)</div></div>
-    <div><div class="big">28%</div><div class="cap">of sign-ups skip<br>free events</div></div>
-    <div><div class="big">55%</div><div class="cap">of the 80 we asked fear<br>"they won't show"</div></div>
+    <div><div class="big lime">1.8×</div><div class="cap">lonelier than locals</div></div>
+    <div><div class="big">28%</div><div class="cap">of sign-ups skip free events</div></div>
+    <div><div class="big">55%</div><div class="cap">of the 80 we asked fear "they won't show"</div></div>
   </div>
-  <div class="cap" style="margin-top:26px;font-size:15px;color:#2c3138">“showed up but my group was not there” · Timeleft review</div>
+  <div class="cap" style="margin-top:26px;font-size:15px;color:#2c3138">“showed up but my group was not there” · a review of a rival app</div>
 </div>
-<!-- where -->
 <div class="box" style="left:64px;top:560px;width:700px;height:384px">
-  <div class="lane" style="position:static">Where · launch area</div>
+  <div class="lane">Where · launch area</div>
   <svg viewBox="0 0 660 320" style="width:660px;height:320px;margin-top:4px">
     <path d="M660 40 C 560 90, 520 160, 430 210 C 360 250, 250 270, 150 320 L660 320 Z" fill="#DCEBF5"/>
-    <text x="600" y="300" font-size="14" fill="#6a8aa3">Mediterranean</text>
+    <text x="560" y="300" font-size="14" fill="#6a8aa3">Mediterranean</text>
     <ellipse cx="150" cy="130" rx="105" ry="58" fill="#F4F5F2" stroke="#c9cdd2"/><text x="150" y="135" font-size="16" text-anchor="middle" fill="#6E7580">Gràcia</text>
-    <ellipse cx="300" cy="190" rx="90" ry="50" fill="#F4F5F2" stroke="#c9cdd2"/><text x="300" y="195" font-size="16" text-anchor="middle" fill="#6E7580">El Born</text>
+    <ellipse cx="300" cy="195" rx="90" ry="45" fill="#F4F5F2" stroke="#c9cdd2"/><text x="300" y="200" font-size="16" text-anchor="middle" fill="#6E7580">El Born</text>
     <ellipse cx="480" cy="95" rx="125" ry="62" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="480" y="100" font-size="18" font-weight="700" text-anchor="middle">Poblenou</text>
     <ellipse cx="390" cy="265" rx="95" ry="38" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="390" y="270" font-size="18" font-weight="700" text-anchor="middle">Barceloneta</text>
-    <g fill="#0E1116"><circle cx="440" cy="70" r="7"/><circle cx="520" cy="120" r="7"/><circle cx="318" cy="268" r="7"/><circle cx="470" cy="262" r="7"/><circle cx="130" cy="105" r="7"/><circle cx="280" cy="175" r="7"/></g>
-    <text x="16" y="24" font-size="14" fill="#6E7580">● plan starting in the next 3 h</text><text x="16" y="44" font-size="14" fill="#5E7A00" font-weight="700">highlighted = surveyed here, launch first</text>
+    <g fill="#0E1116"><circle cx="440" cy="70" r="7"/><circle cx="520" cy="122" r="7"/><circle cx="318" cy="262" r="7"/><circle cx="470" cy="258" r="7"/><circle cx="130" cy="105" r="7"/><circle cx="280" cy="180" r="7"/></g>
+    <text x="16" y="24" font-size="14" fill="#6E7580">● plan starting in the next 3 h</text><text x="16" y="44" font-size="14" fill="#5E7A00" font-weight="700">highlighted = we surveyed here, launch here first</text>
   </svg>
 </div>
-<!-- when -->
 <div class="box" style="left:796px;top:560px;width:740px;height:384px">
-  <div class="lane" style="position:static">When · one weekday evening</div>
+  <div class="lane">When · one weekday evening</div>
   <svg viewBox="0 0 700 300" style="width:700px;height:300px;margin-top:10px">
     <line x1="30" y1="150" x2="680" y2="150" stroke="#0E1116" stroke-width="3"/>
-    <g font-size="14" text-anchor="middle">
-      <text x="85" y="185" fill="#6E7580">18:30</text><text x="225" y="185" fill="#6E7580">18:35</text><text x="365" y="185" fill="#6E7580">20:00</text><text x="500" y="185" fill="#6E7580">20:30</text><text x="640" y="185" fill="#6E7580">22:15</text>
-    </g>
-    <g><circle cx="85" cy="150" r="11" fill="#fff" stroke="#0E1116" stroke-width="3"/><circle cx="225" cy="150" r="11" fill="#D6F93C" stroke="#0E1116" stroke-width="3"/><circle cx="365" cy="150" r="11" fill="#D6F93C" stroke="#0E1116" stroke-width="3"/><circle cx="500" cy="150" r="11" fill="#D6F93C" stroke="#0E1116" stroke-width="3"/><circle cx="640" cy="150" r="11" fill="#D6F93C" stroke="#0E1116" stroke-width="3"/></g>
+    <g font-size="14" text-anchor="middle" fill="#6E7580"><text x="85" y="185">18:30</text><text x="225" y="185">18:35</text><text x="365" y="185">20:00</text><text x="500" y="185">20:30</text><text x="640" y="185">22:15</text></g>
+    <g stroke="#0E1116" stroke-width="3"><circle cx="85" cy="150" r="11" fill="#fff"/><circle cx="225" cy="150" r="11" fill="#D6F93C"/><circle cx="365" cy="150" r="11" fill="#D6F93C"/><circle cx="500" cy="150" r="11" fill="#D6F93C"/><circle cx="640" cy="150" r="11" fill="#D6F93C"/></g>
     <g font-size="15" text-anchor="middle" font-weight="700">
-      <text x="85" y="110">free,</text><text x="85" y="128" font-weight="400">scrolling WhatsApp</text>
+      <text x="85" y="110">free,</text><text x="85" y="128" font-weight="400">nothing planned</text>
       <text x="225" y="110">opens MOVE!</text><text x="225" y="128" font-weight="400">joins padel 20:30</text>
-      <text x="365" y="110">check-in opens</text><text x="365" y="128" font-weight="400">30 min before</text>
+      <text x="365" y="110">on her way</text><text x="365" y="128" font-weight="400">check-in opens</text>
       <text x="500" y="110">meets 3 people</text><text x="500" y="128" font-weight="400">"I'm here"</text>
       <text x="640" y="110">rates them</text><text x="640" y="128" font-weight="400">score 65 → 73</text>
     </g>
     <rect x="175" y="215" width="380" height="44" rx="10" fill="#F3FBD2" stroke="#5E7A00"/>
-    <text x="365" y="243" font-size="15" text-anchor="middle">plans only start within 3 hours: decide in minutes, not days</text>
+    <text x="365" y="243" font-size="15" text-anchor="middle">plans start within 3 hours: decide in minutes, not days</text>
   </svg>
 </div>
 </div>
 
-<!-- ============================== 03 FEATURE ============================== -->
-<div class="label">03 · Context: pick a feature (who, what, how it flows)</div>
-<div class="frame" id="f03"><div class="pad">
-  <div class="kick">The feature</div>
-  <h1>Join a plan tonight with people who actually show up</h1>
-  <div class="sub">…and earn your own show-up score by showing up.</div>
+<!-- ======================= 03 JOURNEY MAP ======================= -->
+<div class="label">03 · Logic: customer journey map</div>
+<div class="frame" id="f03" style="height:1080px"><div class="pad">
+  <div class="kick">Logic · customer journey</div>
+  <h1>Ana's journey in seven moments</h1>
 </div>
-<div class="box dk" style="left:64px;top:250px;width:450px;height:250px">
-  <div class="lane" style="position:static;color:var(--lime)">Who</div>
-  <div style="font-size:19px;margin-top:12px;line-height:1.45">• <b>Joiner:</b> newcomer, 25–44, free tonight<br>• <b>Host:</b> anyone with a plan, from one-to-one up to run clubs and gyms<br>• <b>Everyone</b> is ID-verified</div>
-</div>
-<div class="box dk" style="left:540px;top:250px;width:470px;height:250px">
-  <div class="lane" style="position:static;color:var(--lime)">What</div>
-  <div style="font-size:19px;margin-top:12px;line-height:1.45">Plans that start <b>in the next 3 h</b>.<br>Every person shows a <b>0–100 show-up score</b>:<br>70% showing up · 30% ratings · recent counts more.</div>
-</div>
-<div class="box dk" style="left:1036px;top:250px;width:500px;height:250px">
-  <div class="lane" style="position:static;color:var(--lime)">Success looks like</div>
-  <div style="font-size:19px;margin-top:12px;line-height:1.45"><b style="color:var(--lime);font-size:26px">Completed plans</b><br>people showed up and rated each other<br><span style="color:#9DA5B0">+ new verified sign-ups (2nd North Star)</span></div>
-</div>
-<div class="lane" style="left:64px;top:540px">How it flows</div>
-<svg class="ov" viewBox="0 0 1600 1000">
-  <defs><marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0E1116"/></marker></defs>
-  <g stroke="#0E1116" stroke-width="2.5" marker-end="url(#ah)">
-    <line x1="290" y1="660" x2="320" y2="660"/><line x1="535" y1="660" x2="565" y2="660"/><line x1="780" y1="660" x2="810" y2="660"/>
-    <line x1="1025" y1="660" x2="1055" y2="660"/><line x1="1270" y1="660" x2="1300" y2="660"/>
-  </g>
-  <path d="M1405 715 C 1405 860, 220 860, 180 725" fill="none" stroke="#5E7A00" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#ah)"/>
-  <text x="800" y="845" font-size="16" fill="#5E7A00" text-anchor="middle" font-weight="700">higher score → others trust you → easier to join next time</text>
-</svg>
-<div class="box" style="left:64px;top:580px;width:225px;height:150px;text-align:center"><div style="font-size:38px">🪪</div><div class="t">Sign up</div><div class="cap">name, area, ID check</div></div>
-<div class="box" style="left:322px;top:580px;width:212px;height:150px;text-align:center"><div style="font-size:38px">🔎</div><div class="t">Browse</div><div class="cap">next 3 h, host scores</div></div>
-<div class="box" style="left:567px;top:580px;width:212px;height:150px;text-align:center"><div style="font-size:38px">✋</div><div class="t">Join or post</div><div class="cap">one tap / four fields</div></div>
-<div class="box" style="left:812px;top:580px;width:212px;height:150px;text-align:center"><div style="font-size:38px">📍</div><div class="t">Check in</div><div class="cap">opens 30 min before</div></div>
-<div class="box" style="left:1057px;top:580px;width:212px;height:150px;text-align:center"><div style="font-size:38px">⭐</div><div class="t">Rate</div><div class="cap">who came + stars</div></div>
-<div class="box lime" style="left:1302px;top:580px;width:234px;height:150px;text-align:center"><div style="font-size:38px">📈</div><div class="t">Score ↑</div><div class="cap" style="color:#2c3138">65 → 73 after one plan</div></div>
-<div class="legend" style="left:64px;top:900px;width:1470px;display:flex;gap:40px">
-  <span><b style="color:#0E1116">Built:</b> all six steps, score engine, data saved in browser, funnel events</span>
-  <span><b style="color:#0E1116">Simulated:</b> ID check, others joining and rating back, clock jump</span>
-  <span><b style="color:#0E1116">HW3:</b> database, sign-in, reminder email, A/B test</span>
+<div id="jm" style="position:absolute;left:64px;right:64px;top:190px">
+<style>
+#jm table{border-collapse:separate;border-spacing:8px 0;width:100%;table-layout:fixed}
+#jm th{background:var(--ink);color:var(--lime);font-size:15px;padding:10px 8px;border-radius:10px 10px 0 0;text-align:left}
+#jm th span{display:block;color:#9DA5B0;font-weight:400;font-size:12px;margin-top:2px}
+#jm td{vertical-align:top;font-size:13.5px;line-height:1.35;padding:9px 8px;background:#F7F8F6;border-bottom:2px solid #fff}
+#jm td.rh{background:none;font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase;color:#8a919b;width:118px;padding-left:0}
+#jm td.th img{width:100%;border-radius:10px;border:2px solid #0E1116;display:block}
+#jm td.opp{background:#F3FBD2}
+#jm td i{color:#0E1116}
+</style>
+<table>
+  <tr><td class="rh"></td><th>1 · Open the app<span>welcome</span></th><th>2 · Sign up<span>name, area, ID</span></th><th>3 · Find a plan<span>tonight</span></th><th>4 · Decide &amp; join<span>plan page</span></th><th>5 · Show up<span>check in</span></th><th>6 · Rate<span>who came</span></th><th>7 · Come back<span>my score</span></th></tr>
+  <tr><td class="rh">Doing</td><td>reads three lines, taps Get started</td><td>types name, picks Poblenou, verifies ID</td><td>scrolls plans starting in the next 3 h</td><td>checks the host's score, taps Join</td><td>walks over, taps "I'm here"</td><td>marks who came, gives stars</td><td>sees 65 → 73, browses again</td></tr>
+  <tr><td class="rh">Thinking</td><td><i>"Is this another dating app?"</i></td><td><i>"Why do they need my ID?"</i></td><td><i>"Anything near me tonight?"</i></td><td><i>"Will Marta actually come?"</i></td><td><i>"Hope I'm not alone there."</i></td><td><i>"Sam didn't show, should I say?"</i></td><td><i>"Next time people trust me."</i></td></tr>
+  <tr><td class="rh">Feeling</td><td colspan="7" style="padding:0;background:#fff">
+    <svg viewBox="0 0 1260 130" style="width:100%;height:130px;display:block">
+      <line x1="0" y1="65" x2="1260" y2="65" stroke="#e2e4e8" stroke-dasharray="5 5"/>
+      <polyline points="90,62 270,92 450,48 630,72 810,88 990,40 1170,22" fill="none" stroke="#5E7A00" stroke-width="4"/>
+      <g font-size="30" text-anchor="middle"><text x="90" y="52">🤔</text><text x="270" y="84">😕</text><text x="450" y="38">🙂</text><text x="630" y="62">😬</text><text x="810" y="78">😰</text><text x="990" y="30">😊</text><text x="1170" y="18">😄</text></g>
+      <g fill="#5E7A00"><circle cx="90" cy="62" r="6"/><circle cx="270" cy="92" r="6"/><circle cx="450" cy="48" r="6"/><circle cx="630" cy="72" r="6"/><circle cx="810" cy="88" r="6"/><circle cx="990" cy="40" r="6"/><circle cx="1170" cy="22" r="6"/></g>
+      <text x="4" y="125" font-size="12" fill="#8a919b">low</text><text x="4" y="14" font-size="12" fill="#8a919b">high</text>
+    </svg></td></tr>
+  <tr><td class="rh">Screen</td>
+    <td class="th"><img src="screens/01-welcome.png"></td><td class="th"><img src="screens/02-signup.png"></td><td class="th"><img src="screens/03-tonight.png"></td><td class="th"><img src="screens/04-plan.png"></td>
+    <td class="th"><img src="screens/06-checkin.png"></td><td class="th"><img src="screens/07-rate.png"></td><td class="th"><img src="screens/08-score.png"></td></tr>
+  <tr><td class="rh">Our answer</td><td class="opp">3 points, no swiping, one button</td><td class="opp">ID explained + free no-selfie option</td><td class="opp">only plans starting soon, score on every card</td><td class="opp">"showed up 19 of 20" in plain words</td><td class="opp">check-in opens 30 min before; fair cancel rule</td><td class="opp">no-show hurts them, not you; one tap each</td><td class="opp">score shown with "was → now"</td></tr>
+</table>
 </div>
 </div>
 
-<!-- ============================== 04 LOGIC: ARCHITECTURE ============================== -->
-<div class="label">04 · Logic: system architecture</div>
+<!-- ======================= 04 NAVIGATION ======================= -->
+<div class="label">04 · Logic: where every tap and every back goes</div>
 <div class="frame" id="f04"><div class="pad">
-  <div class="kick">Logic · architecture</div>
-  <h1>Screens never touch data directly; one store does</h1>
+  <div class="kick">Logic · navigation</div>
+  <h1>Every screen has a way forward and a way back</h1>
+  <div class="sub">← on screen and the Android back button do the same thing.</div>
 </div>
 <svg class="ov" viewBox="0 0 1600 1000">
-  <defs><marker id="a4" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0E1116"/></marker>
-        <marker id="a4g" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9aa1ab"/></marker></defs>
-  <g stroke="#0E1116" stroke-width="2.5" fill="none" marker-end="url(#a4)">
-    <line x1="400" y1="460" x2="520" y2="460"/>
-    <line x1="520" y1="540" x2="400" y2="540"/>
-    <line x1="900" y1="420" x2="1010" y2="380"/>
-    <line x1="710" y1="640" x2="710" y2="720"/>
-    <line x1="900" y1="560" x2="1010" y2="640"/>
-    <line x1="1010" y1="515" x2="902" y2="480"/>
+  <defs>
+    <marker id="fw" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0E1116"/></marker>
+    <marker id="bk" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5E7A00"/></marker>
+  </defs>
+  <!-- forward -->
+  <g stroke="#0E1116" stroke-width="2.5" fill="none" marker-end="url(#fw)">
+    <line x1="250" y1="330" x2="300" y2="330"/>
+    <line x1="490" y1="330" x2="540" y2="330"/>
+    <line x1="730" y1="330" x2="780" y2="330"/>
+    <line x1="970" y1="330" x2="1020" y2="330"/>
+    <line x1="1210" y1="330" x2="1260" y2="330"/>
+    <line x1="1355" y1="375" x2="1355" y2="525"/>
+    <line x1="1260" y1="560" x2="1210" y2="560"/>
+    <line x1="635" y1="375" x2="635" y2="700"/>
+    <line x1="730" y1="745" x2="780" y2="745"/>
   </g>
-  <g stroke="#9aa1ab" stroke-width="2" stroke-dasharray="7 6" fill="none" marker-end="url(#a4g)">
-    <line x1="900" y1="790" x2="1010" y2="830"/>
+  <!-- back -->
+  <g stroke="#5E7A00" stroke-width="2.5" fill="none" stroke-dasharray="7 6" marker-end="url(#bk)">
+    <path d="M540 300 C 520 260, 510 260, 490 300"/>
+    <path d="M780 300 C 760 260, 750 260, 730 300"/>
+    <path d="M1020 300 C 1000 260, 990 260, 970 300"/>
+    <path d="M675 700 C 675 560, 675 500, 675 380"/>
+    <path d="M1115 580 C 1000 640, 760 560, 700 380"/>
   </g>
-  <text x="460" y="450" font-size="13" text-anchor="middle" fill="#6E7580">actions</text>
-  <text x="460" y="565" font-size="13" text-anchor="middle" fill="#6E7580">state (subscribe)</text>
+  <g font-size="13" fill="#5E7A00" font-weight="700" text-anchor="middle">
+    <text x="515" y="252">← back</text><text x="755" y="252">← back</text><text x="995" y="252">← back</text>
+    <text x="720" y="560">← back</text><text x="930" y="640">← back to Tonight</text>
+  </g>
+  <g font-size="13" fill="#6E7580" text-anchor="middle">
+    
+    <text x="1395" y="455" text-anchor="start">send</text><text x="600" y="560" text-anchor="end">＋ Post tab</text><text x="755" y="733">publish</text>
+  </g>
 </svg>
-<div class="box" style="left:64px;top:210px;width:336px;height:680px">
-  <div class="t">Interface · 7 screens</div>
-  <div class="m">/join&nbsp;&nbsp;&nbsp;&nbsp;sign-up + ID check<br>/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;tonight (next 3 h)<br>/plan&nbsp;&nbsp;&nbsp;&nbsp;detail · join · check-in<br>/new&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;post a plan<br>/rate&nbsp;&nbsp;&nbsp;&nbsp;who came + stars<br>/me&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;my score<br>/tester&nbsp;&nbsp;funnel + reset</div>
-  <div class="cap" style="margin-top:16px">Next.js 16 · React · TypeScript<br>client components, phone-first</div>
-  <div class="box dash" style="position:relative;margin-top:24px;padding:10px 12px">HW3 · <b>sign-in</b> (email / Google) wraps every screen</div>
+<style>.nd{position:absolute;border:2.5px solid #0E1116;border-radius:14px;background:#fff;padding:10px 12px;font-weight:700;font-size:16px;text-align:center;width:190px}
+.nd span{display:block;font-weight:400;font-size:13px;color:#6E7580;margin-top:3px}.nd.hub{background:#D6F93C}.nd.first{background:#0E1116;color:#D6F93C}</style>
+<div class="nd first" style="left:60px;top:290px">App opens<span style="color:#9DA5B0">first screen</span></div>
+<div class="nd" style="left:300px;top:290px">Welcome<span>3 points · Get started</span></div>
+<div class="nd hub" style="left:540px;top:290px">Tonight<span style="color:#2c3138">home · plans in next 3 h</span></div>
+<div class="nd" style="left:780px;top:290px">Plan page<span>host score · Join</span></div>
+<div class="nd" style="left:1020px;top:290px">You're in<span>wait · cancel</span></div>
+<div class="nd" style="left:1260px;top:290px">Check in<span>"I'm here"</span></div>
+<div class="nd" style="left:1260px;top:525px">Rate<span>who came + stars</span></div>
+<div class="nd lime" style="left:1020px;top:525px;background:#F3FBD2;border-color:#5E7A00">My score<span>65 → 73</span></div>
+<div class="nd" style="left:540px;top:700px">Post a plan<span>4 fields</span></div>
+<div class="nd" style="left:780px;top:700px">Hosting<span>people join</span></div>
+<div class="box" style="left:60px;top:420px;width:420px;height:200px">
+  <div class="t">Sign up sits between Welcome and Tonight</div>
+  <div style="font-size:15px">Welcome → Sign up → Tonight, only the first time.<br>Back on Sign up returns to Welcome.<br>After that the app opens straight on Tonight.</div>
 </div>
-<div class="box dk" style="left:520px;top:300px;width:380px;height:340px">
-  <div class="t" style="color:var(--lime)">store.ts · the only door to data</div>
-  <div class="m"><b style="color:#fff">actions</b><br>signUp · joinPlan · cancelPlan<br>createPlan · checkIn · submitRatings<br>jumpToStart (demo) · track<br><br><b style="color:#fff">selectors</b><br>attendees · spotsLeft · checkInState<br>scoreOf · isCompletedFor · northStar</div>
+<div class="box lime" style="left:60px;top:660px;width:420px;height:240px">
+  <div class="t">Back rules</div>
+  <div style="font-size:15px;line-height:1.5">
+    <svg width="40" height="10"><line x1="0" y1="5" x2="38" y2="5" stroke="#0E1116" stroke-width="2.5"/></svg> tap forward<br>
+    <svg width="40" height="10"><line x1="0" y1="5" x2="38" y2="5" stroke="#5E7A00" stroke-width="2.5" stroke-dasharray="7 6"/></svg> ← button or Android back<br>
+    Tonight is home: no back there.<br>After sending ratings, back skips the form, so nobody rates twice.</div>
 </div>
-<div class="box lime" style="left:1010px;top:300px;width:340px;height:140px">
-  <div class="t">score.ts · engine</div>
-  <div class="m">1:1 port of tested score.js<br>parity test · 2,000 histories</div>
-</div>
-<div class="box" style="left:1010px;top:460px;width:340px;height:110px">
-  <div class="t">seed.ts</div>
-  <div class="m">5 personas + histories (sim.js)<br>6 plans relative to "now"</div>
-</div>
-<div class="box" style="left:520px;top:720px;width:380px;height:140px">
-  <div class="t">Persistence · HW2</div>
-  <div class="m">browser localStorage<br>one copy per tester · survives reload</div>
-</div>
-<div class="box" style="left:1010px;top:590px;width:340px;height:120px">
-  <div class="t">Analytics events</div>
-  <div class="m">signup · view_plan · join_plan<br>post_plan · check_in · ratings · completed</div>
-</div>
-<div class="box dash" style="left:1010px;top:760px;width:526px;height:130px">
-  <div class="t" style="color:#6E7580">HW3 · swap persistence, keep everything else</div>
-  <div class="m" style="color:#6E7580">Postgres (Supabase) · Vercel · reminder email 1 h before<br>A/B flag: score shown vs hidden → show-up rate</div>
+<div class="box" style="left:1020px;top:700px;width:516px;height:200px">
+  <div class="t">Tabs at the bottom, always</div>
+  <div style="display:flex;gap:10px;margin-top:10px"><span class="chip" style="background:#D6F93C;border-color:#0E1116"><b style="color:#0E1116">Tonight</b></span><span class="chip">＋ Post</span><span class="chip">My score</span></div>
+  <div style="font-size:15px">From any screen Ana can jump home, post, or see her score in one tap.</div>
 </div>
 </div>
 
-<!-- ============================== 05 LOGIC: DATA MODEL ============================== -->
-<div class="label">05 · Logic: data model</div>
-<div class="frame" id="f05"><div class="pad">
-  <div class="kick">Logic · data</div>
-  <h1>Five entities. A plan is "completed" when ratings go both ways.</h1>
+<!-- ======================= 05 ALL WIREFRAMES ======================= -->
+<div class="label">05 · Artifact: wireframes of the whole journey (low-fi, before code)</div>
+<div class="frame" id="f05" style="height:1080px"><div class="pad">
+  <div class="kick">Artifact · wireframes</div>
+  <h1>Ten screens, sketched before any code</h1>
 </div>
-<svg class="ov" viewBox="0 0 1600 1000">
-  <g stroke="#0E1116" stroke-width="2.2" fill="none">
-    <path d="M364 420 L 600 300"/><path d="M364 520 L 600 600"/><path d="M750 452 L 750 520"/>
-    <path d="M900 300 L 1130 330"/><path d="M364 560 C 650 900, 1150 820, 1280 458"/>
-  </g>
-  <g font-size="14" font-weight="700" fill="#5E7A00">
-    <text x="470" y="345">hosts 1 → *</text><text x="455" y="590">1 → * joins</text><text x="760" y="495">1 → *</text>
-    <text x="990" y="300">1 → *</text><text x="900" y="800">rater 1 → * · ratee 1 → *</text>
-  </g>
-</svg>
-<div class="ent" style="left:64px;top:360px"><div class="h">User</div>
-  <div class="r k"><span>id</span><span>string</span></div><div class="r"><span>name</span><span>string</span></div><div class="r"><span>area</span><span>string</span></div>
-  <div class="r"><span>verified</span><span>boolean</span></div><div class="r"><span>history</span><span>ScoreEvent[]</span></div></div>
-<div class="ent" style="left:600px;top:200px"><div class="h">Plan</div>
-  <div class="r k"><span>id</span><span>string</span></div><div class="r"><span>title · category</span><span>string</span></div><div class="r"><span>place · area</span><span>string</span></div>
-  <div class="r"><span>startsAt</span><span>epoch ms</span></div><div class="r"><span>spots</span><span>number</span></div><div class="r k"><span>hostId → User</span><span>fk</span></div><div class="r"><span>hostCheckedInAt</span><span>epoch ms?</span></div></div>
-<div class="ent" style="left:600px;top:520px"><div class="h">Join</div>
-  <div class="r k"><span>planId → Plan</span><span>fk</span></div><div class="r k"><span>userId → User</span><span>fk</span></div>
-  <div class="r"><span>status</span><span>joined|cancelled|checkedIn</span></div><div class="r"><span>joinedAt · cancelledAt · checkedInAt</span><span></span></div></div>
-<div class="ent" style="left:1130px;top:260px"><div class="h">Rating</div>
-  <div class="r k"><span>planId → Plan</span><span>fk</span></div><div class="r k"><span>raterId → User</span><span>fk</span></div><div class="r k"><span>rateeId → User</span><span>fk</span></div>
-  <div class="r"><span>showedUp</span><span>boolean</span></div><div class="r"><span>stars</span><span>1–5 | null</span></div></div>
-<div class="ent" style="left:1130px;top:640px;width:330px"><div class="h">AnalyticsEvent</div>
-  <div class="r"><span>name</span><span>signup … plan_completed</span></div><div class="r"><span>at</span><span>epoch ms</span></div><div class="r"><span>props</span><span>planId, area …</span></div></div>
-<div class="box lime" style="left:64px;top:740px;width:470px;height:170px">
-  <div class="t">Derived, never stored</div>
-  <div class="m">score = f(history + ratings received + late cancels)<br>completed(plan, user) = gave a rating ∧ got "showed up"<br>North Stars = sign-ups · completed plans, per 14 days</div>
+<div class="tag" style="left:64px;top:176px">Ana joins a plan</div>
+<!-- row 1: welcome signup tonight plan joined -->
+<div class="wf" style="left:64px;top:205px">
+  <div class="bar"><div class="lg"></div>MOVE!</div>
+  <div class="hh">Meet people.<br>Right now.</div><div class="ln" style="width:90%"></div><div class="ln" style="width:70%"></div>
+  <div class="cd"><span class="ico"></span>Plans starting soon</div><div class="cd"><span class="ico"></span>Everyone ID-verified</div><div class="cd"><span class="ico"></span>See who shows up</div>
+  <div class="foot"><div class="btn">Get started</div></div>
 </div>
+<div class="wf" style="left:364px;top:205px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!</div>
+  <div class="h">Join MOVE!</div><div class="lb">First name</div><div class="fld">Ana</div><div class="lb">Neighbourhood</div><div class="fld">Poblenou ▾</div>
+  <div class="cd"><b>ID check</b> <span style="float:right;font-size:9px">demo</span><br>☐ I agree<br><div class="btn g" style="margin-top:4px">Verify my ID</div></div>
+  <div class="foot"><div class="btn">Continue</div></div>
 </div>
-
-<!-- ============================== 06 LOGIC: PLAN LIFECYCLE ============================== -->
-<div class="label">06 · Logic: a plan's lifecycle for one person</div>
-<div class="frame" id="f06"><div class="pad">
-  <div class="kick">Logic · states</div>
-  <h1>Every path ends in a score effect: 1, ½ or 0</h1>
+<div class="wf" style="left:664px;top:205px">
+  <div class="bar"><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h" style="font-size:12px;color:#888">STARTING IN THE NEXT 3 H</div>
+  <div class="chips"><span class="on">All</span><span>Sport</span><span>Drinks</span><span>Walk</span></div>
+  <div class="cd"><div class="r">84</div><b>Ping-pong</b><br>in 40 min · Poblenou</div>
+  <div class="cd"><div class="r">73</div><b>Sunset walk</b><br>in 1 h · Gràcia</div>
+  <div class="cd"><div class="r">84</div><b>Padel 2 v 2</b><br>in 1 h 50 · Poblenou</div>
+  <div class="tabs"><b>Tonight</b><span>＋ Post</span><span>My score</span></div>
 </div>
-<svg class="ov" viewBox="0 0 1600 1000">
-  <defs><marker id="a6" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0E1116"/></marker></defs>
-  <g stroke="#0E1116" stroke-width="2.5" fill="none" marker-end="url(#a6)">
-    <line x1="235" y1="380" x2="290" y2="380"/><line x1="450" y1="380" x2="505" y2="380"/>
-    <line x1="745" y1="380" x2="800" y2="380"/><line x1="985" y1="380" x2="1040" y2="380"/><line x1="1170" y1="380" x2="1225" y2="380"/>
-    <path d="M375 410 C 375 520, 375 540, 375 590"/>
-    <path d="M410 410 C 470 560, 560 640, 640 700"/>
-    <path d="M630 410 C 630 520, 860 560, 900 590"/>
-  </g>
-  <g font-size="14" fill="#6E7580">
-    <text x="262" y="365" text-anchor="middle">join</text><text x="478" y="365" text-anchor="middle">T−30 min</text>
-    <text x="772" y="365" text-anchor="middle">I'm here</text><text x="1012" y="365" text-anchor="middle">send</text><text x="1198" y="410" text-anchor="middle">both</text><text x="1198" y="426" text-anchor="middle">ways</text>
-    <text x="300" y="510">cancel &gt; 2 h before</text><text x="520" y="625">cancel &lt; 2 h before</text><text x="770" y="520">never checks in / marked no-show</text>
-  </g>
-</svg>
-<div class="st" style="left:64px;top:352px;width:170px">Browsing</div>
-<div class="st" style="left:292px;top:352px;width:158px">Joined</div>
-<div class="st" style="left:507px;top:352px;width:238px">Check-in open</div>
-<div class="st" style="left:802px;top:352px;width:183px">Checked in</div>
-<div class="st" style="left:1042px;top:352px;width:128px">Rated</div>
-<div class="st ok" style="left:1227px;top:340px;width:300px;padding:18px">Completed ✓<span class="eff one">1</span><div style="font-weight:400;font-size:13px;margin-top:4px">counts for the North Star</div></div>
-<div class="st" style="left:270px;top:592px;width:210px">Left early<div style="font-weight:400;font-size:13px">no effect</div></div>
-<div class="st half" style="left:560px;top:702px;width:220px">Late cancel<span class="eff half">½</span></div>
-<div class="st no" style="left:840px;top:592px;width:220px">No-show<span class="eff zero">0</span></div>
-<div class="box" style="left:1120px;top:560px;width:416px;height:300px">
-  <div class="t">Rules in the code</div>
-  <div class="m">CHECKIN_OPENS_MIN&nbsp;&nbsp;= 30<br>CHECKIN_CLOSES_MIN = 180<br>LATE_CANCEL_MIN&nbsp;&nbsp;&nbsp;&nbsp;= 120<br>NORTH_STAR_WINDOW&nbsp;&nbsp;= 14 days<br><br>showed up = majority of ratings received say so<br>host checks in like everyone else</div>
+<div class="wf" style="left:964px;top:205px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">Padel 2 v 2</div>
+  <div class="cd">🕢 20:30 · in 1 h 50<br>📍 Club Poblenou<br>👥 2 of 4 going</div>
+  <div class="cd" style="min-height:52px"><div class="r" style="width:34px;height:34px">84</div><b>Host: Marta</b><br>showed up 19 of 20</div>
+  <div class="p"><div class="av"></div>Marta (host)</div><div class="p"><div class="av"></div>Ana</div>
+  <div class="btn" style="margin-top:8px">Join plan</div>
+  <div class="tabs"><span>Tonight</span><span>＋ Post</span><span>My score</span></div>
 </div>
+<div class="wf" style="left:1264px;top:205px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">Padel 2 v 2</div><div class="ln"></div><div class="ln" style="width:60%"></div>
+  <div class="cd" style="border-width:2.5px"><b>You're in ✓</b><br>reminder 1 h before · cancel &gt; 2 h before</div>
+  <div class="btn off">Check-in opens 20:00</div>
+  <div class="btn g">Cancel</div>
+  <div class="tabs"><span>Tonight</span><span>＋ Post</span><span>My score</span></div>
 </div>
-
-<!-- ============================== 07 LOGIC: SCORE ============================== -->
-<div class="label">07 · Logic: how the show-up score is computed</div>
-<div class="frame" id="f07"><div class="pad">
-  <div class="kick">Logic · score engine</div>
-  <h1>Showing up weighs more than being liked</h1>
+<!-- row 2 -->
+<div class="tag" style="left:64px;top:626px">Ana shows up and rates</div>
+<div class="tag" style="left:964px;top:626px">Or: Ana hosts her own plan</div>
+<div class="wf" style="left:64px;top:655px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">Padel 2 v 2</div>
+  <div class="cd"><b>You're in ✓</b></div><div class="ln"></div><div class="ln" style="width:70%"></div>
+  <div class="btn" style="margin-top:14px">📍 I'm here: check in</div>
+  <div class="btn g">Cancel (late)</div>
+  <div class="tabs"><span>Tonight</span><span>＋ Post</span><span>My score</span></div>
 </div>
-<svg class="ov" viewBox="0 0 1600 1000">
-  <defs><marker id="a7" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0E1116"/></marker></defs>
-  <g stroke="#0E1116" stroke-width="2.5" fill="none" marker-end="url(#a7)">
-    <line x1="290" y1="330" x2="340" y2="330"/><line x1="610" y1="330" x2="660" y2="330"/><line x1="930" y1="330" x2="1000" y2="400"/>
-    <line x1="290" y1="560" x2="340" y2="560"/><line x1="610" y1="560" x2="660" y2="560"/><line x1="930" y1="560" x2="1000" y2="490"/>
-    <line x1="1280" y1="445" x2="1320" y2="445"/>
-  </g>
-</svg>
-<div class="lane" style="left:64px;top:220px">Showing up · 70%</div>
-<div class="box" style="left:64px;top:260px;width:226px;height:140px"><div class="t">Each past plan</div><div class="m">showed&nbsp;&nbsp;&nbsp;&nbsp;= 1<br>late cancel = ½<br>no-show&nbsp;&nbsp;&nbsp;= 0</div></div>
-<div class="box" style="left:340px;top:260px;width:270px;height:140px"><div class="t">× recency</div><div class="m">w = 0.5 ^ (days / 30)<br>30 days ago counts ½<br>60 days ago counts ¼</div></div>
-<div class="box" style="left:660px;top:260px;width:270px;height:140px"><div class="t">Reliability</div><div class="m">(Σ w·a + 2) / (Σ w + 3)<br>new member starts at 2/3</div></div>
-<div class="lane" style="left:64px;top:450px">Ratings · 30%</div>
-<div class="box" style="left:64px;top:490px;width:226px;height:140px"><div class="t">Stars received</div><div class="m">1–5 per plan<br>no-shows can't be rated</div></div>
-<div class="box" style="left:340px;top:490px;width:270px;height:140px"><div class="t">Bayesian average</div><div class="m">(5 × 3.5 + Σ stars) / (5 + n)<br>friends can't inflate it</div></div>
-<div class="box" style="left:660px;top:490px;width:270px;height:140px"><div class="t">Rescale 0–1</div><div class="m">(B − 1) / 4</div></div>
-<div class="box dk" style="left:1000px;top:370px;width:280px;height:150px"><div class="t" style="color:var(--lime)">Score 0–100</div><div class="m">round(100 × (0.7·R + 0.3·rating))</div></div>
-<div class="box" style="left:1320px;top:340px;width:216px;height:210px;padding:12px 14px">
-  <div class="t">Label</div>
-  <div style="font-size:15px;line-height:2"><span class="eff one" style="margin:0">≥ 75</span> Trusted<br><span class="eff half" style="margin:0">50–74</span> Building trust<br><span class="eff zero" style="margin:0">&lt; 50</span> Low show-up</div>
+<div class="wf" style="left:364px;top:655px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">How was it?</div>
+  <div class="p"><div class="av"></div>Marta<span class="seg">showed ✓ | no-show</span></div><div class="st">★★★★★</div>
+  <div class="p"><div class="av"></div>Ana<span class="seg">showed ✓ | no-show</span></div><div class="st">★★★★☆</div>
+  <div class="p"><div class="av"></div>Sam<span class="seg">showed | no-show ✓</span></div>
+  <div class="foot"><div class="btn">Send ratings</div></div>
 </div>
-<div class="box lime" style="left:64px;top:700px;width:1472px;height:200px">
-  <div class="t">Worked example (the number testers will see)</div>
-  <div style="display:grid;grid-template-columns:1fr 60px 1fr;align-items:center;margin-top:12px">
-    <div style="font-size:17px">New member · no history<br><span class="m">R = 2/3 · B = 3.5 → 100 × (0.7·0.667 + 0.3·0.625)</span><div class="big" style="font-size:52px;margin-top:6px">65</div></div>
-    <div style="font-size:40px;text-align:center">→</div>
-    <div style="font-size:17px">After one plan, showed up, rated 5★<br><span class="m">R = 3/4 · B = 3.75 → 100 × (0.7·0.75 + 0.3·0.688)</span><div class="big lime" style="font-size:52px;margin-top:6px">73</div></div>
-  </div>
+<div class="wf" style="left:664px;top:655px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">73</div></div>
+  <div class="h">My show-up score</div>
+  <div class="bigr">73</div><div style="text-align:center;font-size:11px">was 65 → now 73 ▲</div>
+  <div class="g2" style="margin-top:6px"><div class="cd">showed up<br><b>1 of 1</b></div><div class="cd">ratings<br><b>4.5 ★</b></div></div>
+  <div class="btn g">Find another plan</div>
+  <div class="tabs"><span>Tonight</span><span>＋ Post</span><b>My score</b></div>
 </div>
+<div class="wf" style="left:964px;top:655px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">Post a plan</div>
+  <div class="lb">What</div><div class="fld">Sunset walk</div>
+  <div class="lb">Starts</div><div class="chips"><span>30 min</span><span class="on">1 h</span><span>2 h</span><span>3 h</span></div>
+  <div class="lb">Where</div><div class="fld">Bogatell beach</div><div class="lb">People: 4</div><div class="ln"></div>
+  <div class="btn">Publish plan</div>
+  <div class="tabs"><span>Tonight</span><b>＋ Post</b><span>My score</span></div>
+</div>
+<div class="wf" style="left:1264px;top:655px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">Sunset walk</div>
+  <div class="cd">🕢 in 1 h · 📍 Bogatell<br>👥 3 of 4 going</div>
+  <div class="p"><div class="av"></div>You (host)</div><div class="p"><div class="av"></div>Marta <span class="seg">joined</span></div><div class="p"><div class="av"></div>Sam <span class="seg">joined</span></div>
+  <div class="cd"><b>You're hosting ✓</b></div>
+  <div class="tabs"><span>Tonight</span><span>＋ Post</span><span>My score</span></div>
+</div>
+<svg class="ov" viewBox="0 0 1600 1080"><g font-size="30" font-weight="700" fill="#0E1116" text-anchor="middle">
+  <text x="331" y="412">→</text><text x="631" y="412">→</text><text x="931" y="412">→</text><text x="1231" y="412">→</text>
+  <text x="331" y="862">→</text><text x="631" y="862">→</text><text x="1231" y="862">→</text></g></svg>
 </div>
 
-<!-- ============================== 08 ARTIFACT: MAIN FLOW ============================== -->
-<div class="label">08 · Artifact: main flow (join → show up → score)</div>
-<div class="frame" id="f08" style="height:860px"><div class="pad">
-  <div class="kick">Artifact · main flow</div>
-  <h1>From "free tonight" to a higher score in six screens</h1>
+<!-- ======================= 06–10 STAGES: WIREFRAME → SCREEN ======================= -->
+<!-- helper layout per frame: two pairs. pair A wf@120 screen@412 · pair B wf@876 screen@1168 -->
+
+<div class="label">06 · Artifact: stage 1–2, open the app and sign up</div>
+<div class="frame" id="f06" style="height:920px"><div class="pad">
+  <div class="kick">Artifact · stages 1–2</div>
+  <h1>First thing Ana sees, then one minute to sign up</h1>
 </div>
-<svg class="ov" viewBox="0 0 1600 860">
-  <defs><marker id="a8" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0E1116"/></marker></defs>
-  <g stroke="#0E1116" stroke-width="2.5" marker-end="url(#a8)">
-    <line x1="296" y1="420" x2="318" y2="420"/><line x1="552" y1="420" x2="574" y2="420"/><line x1="808" y1="420" x2="830" y2="420"/>
-    <line x1="1064" y1="420" x2="1086" y2="420"/><line x1="1320" y1="420" x2="1342" y2="420"/>
-  </g>
-</svg>
-<div class="phone" style="left:64px;top:210px"><img src="screens/03-tonight.png"></div>
-<div class="phone" style="left:320px;top:210px"><img src="screens/04-plan.png"></div>
-<div class="phone" style="left:576px;top:210px"><img src="screens/05-joined.png"></div>
-<div class="phone" style="left:832px;top:210px"><img src="screens/06-checkin.png"></div>
-<div class="phone" style="left:1088px;top:210px"><img src="screens/07-rate.png"></div>
-<div class="phone" style="left:1344px;top:210px"><img src="screens/08-score.png"></div>
-<div class="step" style="left:50px;top:196px">1</div><div class="step" style="left:306px;top:196px">2</div><div class="step" style="left:562px;top:196px">3</div>
-<div class="step" style="left:818px;top:196px">4</div><div class="step" style="left:1074px;top:196px">5</div><div class="step" style="left:1330px;top:196px">6</div>
-<div class="note" style="left:68px;top:640px"><b>Browse</b>only plans starting in the next 3 h; the ring is the host's score</div>
-<div class="note" style="left:324px;top:640px"><b>Decide</b>host 84 · showed up 19 of 20 · who else is going</div>
-<div class="note" style="left:580px;top:640px"><b>Join</b>"You're in" + fair cancel rule; check-in opens 30 min before</div>
-<div class="note" style="left:836px;top:640px"><b>Show up</b>one tap "I'm here" (demo: jump to start time)</div>
-<div class="note" style="left:1092px;top:640px"><b>Rate</b>showed up / no-show, then stars for each person</div>
-<div class="note" style="left:1348px;top:640px"><b>Score ↑</b>65 → 73, plan counted as completed</div>
-<div class="legend" style="left:64px;top:800px">Real screens from the live prototype (iPhone 13 size), captured 11 Dec 2026.</div>
+<div class="stage" style="left:160px;top:180px">1 · Open the app</div><div class="stage" style="left:916px;top:180px">2 · Sign up</div>
+<div class="tag" style="left:160px;top:226px">wireframe</div><div class="tag" style="left:452px;top:226px">real screen</div>
+<div class="tag" style="left:916px;top:226px">wireframe</div><div class="tag" style="left:1208px;top:226px">real screen</div>
+<div class="wf" style="left:160px;top:250px">
+  <div class="bar"><div class="lg"></div>MOVE!</div>
+  <div class="hh">Meet people.<br>Right now.</div><div class="ln" style="width:90%"></div><div class="ln" style="width:70%"></div>
+  <div class="cd"><span class="ico"></span>Plans starting soon</div><div class="cd"><span class="ico"></span>Everyone ID-verified</div><div class="cd"><span class="ico"></span>See who shows up</div>
+  <div class="foot"><div class="btn">Get started</div></div>
+</div>
+<div class="arrow" style="left:402px;top:420px">→</div>
+<div class="phone" style="left:452px;top:250px"><img src="screens/01-welcome.png"></div>
+<div class="wf" style="left:916px;top:250px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!</div>
+  <div class="h">Join MOVE!</div><div class="lb">First name</div><div class="fld">Ana</div><div class="lb">Neighbourhood</div><div class="fld">Poblenou ▾</div>
+  <div class="cd"><b>ID check</b><br>☐ I agree<br><div class="btn g" style="margin-top:4px">Verify my ID</div></div>
+  <div class="foot"><div class="btn">Continue</div></div>
+</div>
+<div class="arrow" style="left:1158px;top:420px">→</div>
+<div class="phone" style="left:1208px;top:250px"><img src="screens/02-signup.png"></div>
+<div class="say" style="left:160px;top:675px;width:524px"><b>Ana does</b>opens the link, reads three lines, taps <i>Get started</i><br><b style="margin-top:8px">Ana thinks</b><i>"OK, not dating: plans tonight, real people."</i><br><span class="backnote">first screen every new user sees · no back here</span></div>
+<div class="say" style="left:916px;top:675px;width:524px"><b>Ana does</b>name, neighbourhood, agrees, verifies, continues<br><b style="margin-top:8px">Ana thinks</b><i>"Why ID? Oh: so nobody is fake."</i><br><span class="backnote">← / Android back → Welcome</span></div>
 </div>
 
-<!-- ============================== 09 ARTIFACT: SIDE FLOWS ============================== -->
-<div class="label">09 · Artifact: onboarding, hosting and tester tools</div>
-<div class="frame" id="f09" style="height:860px"><div class="pad">
-  <div class="kick">Artifact · supporting flows</div>
-  <h1>Get in, give back, and measure it</h1>
+<div class="label">07 · Artifact: stage 3–4, find a plan and join</div>
+<div class="frame" id="f07" style="height:920px"><div class="pad">
+  <div class="kick">Artifact · stages 3–4</div>
+  <h1>Pick by who will actually show up</h1>
 </div>
-<svg class="ov" viewBox="0 0 1600 860">
-  <defs><marker id="a9" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0E1116"/></marker></defs>
-  <g stroke="#0E1116" stroke-width="2.5" marker-end="url(#a9)">
-    <line x1="296" y1="440" x2="314" y2="440"/><line x1="872" y1="440" x2="890" y2="440"/>
-  </g>
-</svg>
-<div class="lane" style="left:70px;top:190px">Onboarding</div>
-<div class="lane" style="left:640px;top:190px">Hosting a plan</div>
-<div class="lane" style="left:1250px;top:190px">For the moderator</div>
-<div class="phone" style="left:64px;top:225px"><img src="screens/01-signup.png"></div>
-<div class="phone" style="left:316px;top:225px"><img src="screens/02-verified.png"></div>
-<div class="phone" style="left:640px;top:225px"><img src="screens/09-post.png"></div>
-<div class="phone" style="left:892px;top:225px"><img src="screens/10-hosting.png"></div>
-<div class="phone" style="left:1250px;top:225px"><img src="screens/11-tester.png"></div>
-<div class="note" style="left:68px;top:660px"><b>Sign up</b>first name + neighbourhood; consent before the ID check</div>
-<div class="note" style="left:320px;top:660px"><b>Verified</b>simulated check, no document stored, free non-selfie route promised</div>
-<div class="note" style="left:644px;top:660px"><b>Post</b>what · type · starts in 30 min–3 h · where · size</div>
-<div class="note" style="left:896px;top:660px"><b>People join</b>neighbours join within seconds (simulated in HW2)</div>
-<div class="note" style="left:1254px;top:660px;width:300px"><b>Tester tools</b>both North Stars, the 7-step funnel and "reset for next tester"</div>
+<div class="stage" style="left:160px;top:180px">3 · Find a plan</div><div class="stage" style="left:916px;top:180px">4 · Decide &amp; join</div>
+<div class="tag" style="left:160px;top:226px">wireframe</div><div class="tag" style="left:452px;top:226px">real screen</div>
+<div class="tag" style="left:916px;top:226px">wireframe</div><div class="tag" style="left:1208px;top:226px">real screen</div>
+<div class="wf" style="left:160px;top:250px">
+  <div class="bar"><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h" style="font-size:12px;color:#888">STARTING IN THE NEXT 3 H</div>
+  <div class="chips"><span class="on">All</span><span>Sport</span><span>Drinks</span><span>Walk</span></div>
+  <div class="cd"><div class="r">84</div><b>Ping-pong</b><br>in 40 min · Poblenou</div>
+  <div class="cd"><div class="r">73</div><b>Sunset walk</b><br>in 1 h · Gràcia</div>
+  <div class="cd"><div class="r">84</div><b>Padel 2 v 2</b><br>in 1 h 50 · Poblenou</div>
+  <div class="tabs"><b>Tonight</b><span>＋ Post</span><span>My score</span></div>
+</div>
+<div class="arrow" style="left:402px;top:420px">→</div>
+<div class="phone" style="left:452px;top:250px"><img src="screens/03-tonight.png"></div>
+<div class="wf" style="left:916px;top:250px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">Padel 2 v 2</div>
+  <div class="cd">🕢 20:30 · in 1 h 50<br>📍 Club Poblenou<br>👥 2 of 4 going</div>
+  <div class="cd" style="min-height:52px"><div class="r" style="width:34px;height:34px">84</div><b>Host: Marta</b><br>showed up 19 of 20</div>
+  <div class="p"><div class="av"></div>Marta (host)</div><div class="p"><div class="av"></div>Ana</div>
+  <div class="btn" style="margin-top:8px">Join plan</div>
+  <div class="tabs"><span>Tonight</span><span>＋ Post</span><span>My score</span></div>
+</div>
+<div class="arrow" style="left:1158px;top:420px">→</div>
+<div class="phone" style="left:1208px;top:250px"><img src="screens/04-plan.png"></div>
+<div class="say" style="left:160px;top:675px;width:524px"><b>Ana does</b>scrolls, filters Sport, opens Padel<br><b style="margin-top:8px">Ana thinks</b><i>"84 vs 47: I'll skip Leo's run."</i><br><span class="backnote">home screen · tabs: Tonight · Post · My score</span></div>
+<div class="say" style="left:916px;top:675px;width:524px"><b>Ana does</b>reads "showed up 19 of 20", sees who's going, taps <i>Join</i><br><b style="margin-top:8px">Ana thinks</b><i>"Marta always comes. I'm in."</i><br><span class="backnote">← / Android back → Tonight</span></div>
 </div>
 
-<!-- ============================== 10 ARTIFACT: TEST ============================== -->
-<div class="label">10 · Deliver: how we'll test it on Monday</div>
-<div class="frame dark" id="f10"><div class="pad">
-  <div class="kick">Deliver · test</div>
-  <h1>Three tasks, five testers, one number to beat</h1>
+<div class="label">08 · Artifact: stage 4–5, get ready and show up</div>
+<div class="frame" id="f08" style="height:920px"><div class="pad">
+  <div class="kick">Artifact · stages 4–5</div>
+  <h1>A fair way out, and one tap when you arrive</h1>
 </div>
-<div style="position:absolute;left:64px;right:64px;top:230px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px">
-  <div class="box dk" style="position:relative;border:1.5px solid #2A313C;height:230px"><div class="big" style="color:var(--lime);font-size:52px">1</div><div class="t" style="margin-top:10px">Find a plan tonight and join it</div><div class="cap" style="color:#9DA5B0;font-size:15px">pass: "You're in ✓" in ≤ 2 min<br>watch: do they read the host's score first?</div></div>
-  <div class="box dk" style="position:relative;border:1.5px solid #2A313C;height:230px"><div class="big" style="color:var(--lime);font-size:52px">2</div><div class="t" style="margin-top:10px">Post your own plan for later tonight</div><div class="cap" style="color:#9DA5B0;font-size:15px">pass: published in ≤ 2 min<br>watch: which field slows them down?</div></div>
-  <div class="box dk" style="position:relative;border:1.5px solid #2A313C;height:230px"><div class="big" style="color:var(--lime);font-size:52px">3</div><div class="t" style="margin-top:10px">Check in, rate the group, read your new score</div><div class="cap" style="color:#9DA5B0;font-size:15px">pass: says "65 → ~73" in ≤ 3 min<br>watch: do they get why it changed?</div></div>
+<div class="stage" style="left:160px;top:180px">4 · You're in</div><div class="stage" style="left:916px;top:180px">5 · Show up</div>
+<div class="tag" style="left:160px;top:226px">wireframe</div><div class="tag" style="left:452px;top:226px">real screen</div>
+<div class="tag" style="left:916px;top:226px">wireframe</div><div class="tag" style="left:1208px;top:226px">real screen</div>
+<div class="wf" style="left:160px;top:250px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">Padel 2 v 2</div><div class="ln"></div><div class="ln" style="width:60%"></div>
+  <div class="cd" style="border-width:2.5px"><b>You're in ✓</b><br>reminder 1 h before · cancel &gt; 2 h before</div>
+  <div class="btn off">Check-in opens 20:00</div><div class="btn g">Cancel</div>
+  <div class="tabs"><span>Tonight</span><span>＋ Post</span><span>My score</span></div>
 </div>
-<div style="position:absolute;left:64px;top:530px;width:860px">
-  <div class="lane" style="position:static;color:#8C939D;margin-bottom:14px">Funnel tracked per tester</div>
-  <svg viewBox="0 0 860 300" style="width:860px;height:300px">
-    <g font-size="15" fill="#CDD2D8">
-      <rect x="0" y="0" width="860" height="34" rx="6" fill="#D6F93C"/><text x="12" y="23" fill="#0E1116" font-weight="700">signup</text>
-      <rect x="0" y="42" width="780" height="34" rx="6" fill="#B9D836"/><text x="12" y="65" fill="#0E1116" font-weight="700">view_plan</text>
-      <rect x="0" y="84" width="690" height="34" rx="6" fill="#9DB82F"/><text x="12" y="107" fill="#0E1116" font-weight="700">join_plan</text>
-      <rect x="0" y="126" width="600" height="34" rx="6" fill="#839B28"/><text x="12" y="149" fill="#0E1116" font-weight="700">check_in</text>
-      <rect x="0" y="168" width="520" height="34" rx="6" fill="#6B8022"/><text x="12" y="191" fill="#fff" font-weight="700">ratings_submitted</text>
-      <rect x="0" y="210" width="450" height="34" rx="6" fill="#5E7A00"/><text x="12" y="233" fill="#fff" font-weight="700">plan_completed (North Star)</text>
-    </g>
-    <text x="0" y="280" font-size="13" fill="#8C939D">bar widths are illustrative; real counts come from Tester tools after each session</text>
-  </svg>
+<div class="arrow" style="left:402px;top:420px">→</div>
+<div class="phone" style="left:452px;top:250px"><img src="screens/05-joined.png"></div>
+<div class="wf" style="left:916px;top:250px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">Padel 2 v 2</div>
+  <div class="cd"><b>You're in ✓</b></div><div class="ln"></div><div class="ln" style="width:70%"></div>
+  <div class="btn" style="margin-top:14px">📍 I'm here: check in</div><div class="btn g">Cancel (late)</div>
+  <div class="tabs"><span>Tonight</span><span>＋ Post</span><span>My score</span></div>
 </div>
-<div class="box dk" style="left:980px;top:560px;width:556px;height:300px;border:1.5px solid #D6F93C">
+<div class="arrow" style="left:1158px;top:420px">→</div>
+<div class="phone" style="left:1208px;top:250px"><img src="screens/06-checkin.png"></div>
+<div class="say" style="left:160px;top:675px;width:524px"><b>Ana does</b>waits; could cancel early without losing points<br><b style="margin-top:8px">Ana thinks</b><i>"Good, I won't be punished if work runs late."</i><br><span class="backnote">← / Android back → Tonight · the plan stays in "Your plans"</span></div>
+<div class="say" style="left:916px;top:675px;width:524px"><b>Ana does</b>arrives, taps <i>I'm here</i> (in the test: "Jump to start time")<br><b style="margin-top:8px">Ana thinks</b><i>"They're here too. Relief."</i><br><span class="backnote">← / Android back → Tonight</span></div>
+</div>
+
+<div class="label">09 · Artifact: stage 6–7, rate and come back</div>
+<div class="frame" id="f09" style="height:920px"><div class="pad">
+  <div class="kick">Artifact · stages 6–7</div>
+  <h1>Showing up pays off, and Ana can see it</h1>
+</div>
+<div class="stage" style="left:160px;top:180px">6 · Rate</div><div class="stage" style="left:916px;top:180px">7 · Come back</div>
+<div class="tag" style="left:160px;top:226px">wireframe</div><div class="tag" style="left:452px;top:226px">real screen</div>
+<div class="tag" style="left:916px;top:226px">wireframe</div><div class="tag" style="left:1208px;top:226px">real screen</div>
+<div class="wf" style="left:160px;top:250px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">How was it?</div>
+  <div class="p"><div class="av"></div>Marta<span class="seg">showed ✓ | no-show</span></div><div class="st">★★★★★</div>
+  <div class="p"><div class="av"></div>Ana<span class="seg">showed ✓ | no-show</span></div><div class="st">★★★★☆</div>
+  <div class="p"><div class="av"></div>Sam<span class="seg">showed | no-show ✓</span></div>
+  <div class="foot"><div class="btn">Send ratings</div></div>
+</div>
+<div class="arrow" style="left:402px;top:420px">→</div>
+<div class="phone" style="left:452px;top:250px"><img src="screens/07-rate.png"></div>
+<div class="wf" style="left:916px;top:250px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">73</div></div>
+  <div class="h">My show-up score</div>
+  <div class="bigr">73</div><div style="text-align:center;font-size:11px">was 65 → now 73 ▲</div>
+  <div class="g2" style="margin-top:6px"><div class="cd">showed up<br><b>1 of 1</b></div><div class="cd">ratings<br><b>4.5 ★</b></div></div>
+  <div class="btn g">Find another plan</div>
+  <div class="tabs"><span>Tonight</span><span>＋ Post</span><b>My score</b></div>
+</div>
+<div class="arrow" style="left:1158px;top:420px">→</div>
+<div class="phone" style="left:1208px;top:250px"><img src="screens/08-score.png"></div>
+<div class="say" style="left:160px;top:675px;width:524px"><b>Ana does</b>marks who came, one tap of stars each<br><b style="margin-top:8px">Ana thinks</b><i>"A no-show hurts their score, not mine: fair."</i><br><span class="backnote">← / Android back → the plan</span></div>
+<div class="say" style="left:916px;top:675px;width:524px"><b>Ana does</b>sees 65 → 73, taps <i>Find another plan</i><br><b style="margin-top:8px">Ana thinks</b><i>"Next time people will trust me faster."</i><br><span class="backnote">back skips the sent form → Tonight</span></div>
+</div>
+
+<div class="label">10 · Artifact: the other path, Ana hosts her own plan</div>
+<div class="frame" id="f10" style="height:920px"><div class="pad">
+  <div class="kick">Artifact · host journey</div>
+  <h1>Nothing fits? Post a plan in four fields</h1>
+</div>
+<div class="stage" style="left:160px;top:180px">Post a plan</div><div class="stage" style="left:916px;top:180px">People join</div>
+<div class="tag" style="left:160px;top:226px">wireframe</div><div class="tag" style="left:452px;top:226px">real screen</div>
+<div class="tag" style="left:916px;top:226px">wireframe</div><div class="tag" style="left:1208px;top:226px">real screen</div>
+<div class="wf" style="left:160px;top:250px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">Post a plan</div>
+  <div class="lb">What</div><div class="fld">Sunset walk</div>
+  <div class="lb">Starts</div><div class="chips"><span>30 min</span><span class="on">1 h</span><span>2 h</span><span>3 h</span></div>
+  <div class="lb">Where</div><div class="fld">Bogatell beach</div><div class="lb">People: 4</div><div class="ln"></div>
+  <div class="btn">Publish plan</div>
+  <div class="tabs"><span>Tonight</span><b>＋ Post</b><span>My score</span></div>
+</div>
+<div class="arrow" style="left:402px;top:420px">→</div>
+<div class="phone" style="left:452px;top:250px"><img src="screens/09-post.png"></div>
+<div class="wf" style="left:916px;top:250px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">Sunset walk</div>
+  <div class="cd">🕢 in 1 h · 📍 Bogatell<br>👥 3 of 4 going</div>
+  <div class="p"><div class="av"></div>You (host)</div><div class="p"><div class="av"></div>Marta <span class="seg">joined</span></div><div class="p"><div class="av"></div>Sam <span class="seg">joined</span></div>
+  <div class="cd"><b>You're hosting ✓</b></div>
+  <div class="tabs"><span>Tonight</span><span>＋ Post</span><span>My score</span></div>
+</div>
+<div class="arrow" style="left:1158px;top:420px">→</div>
+<div class="phone" style="left:1208px;top:250px"><img src="screens/10-hosting.png"></div>
+<div class="say" style="left:160px;top:675px;width:524px"><b>Ana does</b>what, when, where, how many: publish<br><b style="margin-top:8px">Ana thinks</b><i>"Easier than a WhatsApp poll."</i><br><span class="backnote">← / Android back → previous screen</span></div>
+<div class="say" style="left:916px;top:675px;width:524px"><b>Ana does</b>watches two neighbours join within seconds<br><b style="margin-top:8px">Ana thinks</b><i>"People actually want to come."</i><br><span class="backnote">← / Android back → Post · tab Tonight → home</span></div>
+</div>
+
+<!-- ======================= 11 TEST ======================= -->
+<div class="label">11 · Test: what we ask real users on Monday</div>
+<div class="frame dark" id="f11" style="height:880px"><div class="pad">
+  <div class="kick">Test</div>
+  <h1>Four tasks that walk the whole journey</h1>
+</div>
+<div style="position:absolute;left:64px;right:64px;top:220px;display:grid;grid-template-columns:repeat(4,1fr);gap:20px">
+  <div class="box dk" style="position:relative;border:1.5px solid #2A313C;height:240px"><div class="big" style="color:var(--lime);font-size:48px">0</div><div class="t" style="margin-top:10px">Open the app. What is it for?</div><div class="cap" style="color:#9DA5B0;font-size:15px">stage 1 · pass: says "plans tonight with reliable people" from the welcome screen</div></div>
+  <div class="box dk" style="position:relative;border:1.5px solid #2A313C;height:240px"><div class="big" style="color:var(--lime);font-size:48px">1</div><div class="t" style="margin-top:10px">Find a plan you'd go to and join it</div><div class="cap" style="color:#9DA5B0;font-size:15px">stages 2–4 · pass: "You're in ✓" ≤ 2 min · watch: do they read the score? do they use back?</div></div>
+  <div class="box dk" style="position:relative;border:1.5px solid #2A313C;height:240px"><div class="big" style="color:var(--lime);font-size:48px">2</div><div class="t" style="margin-top:10px">Post your own plan for later</div><div class="cap" style="color:#9DA5B0;font-size:15px">host path · pass: published ≤ 2 min · watch: which field slows them?</div></div>
+  <div class="box dk" style="position:relative;border:1.5px solid #2A313C;height:240px"><div class="big" style="color:var(--lime);font-size:48px">3</div><div class="t" style="margin-top:10px">You've arrived: check in, rate, find your score</div><div class="cap" style="color:#9DA5B0;font-size:15px">stages 5–7 · pass: reads "65 → ~73" ≤ 3 min · watch: do they get why?</div></div>
+</div>
+<div class="box dk" style="left:64px;top:510px;width:860px;height:300px;border:1.5px solid #2A313C">
+  <div class="t" style="color:var(--lime)">Also check, from the review</div>
+  <div style="font-size:19px;line-height:1.7">☐ Welcome screen understood without help<br>☐ Tester finds the ← button on their own<br>☐ Android back button behaves like ←<br>☐ Nobody gets stuck on a screen with no way out</div>
+</div>
+<div class="box dk" style="left:980px;top:510px;width:556px;height:300px;border:1.5px solid #D6F93C">
   <div class="t" style="color:var(--lime)">Targets</div>
-  <div style="font-size:19px;line-height:1.7">≥ <b>4 of 5</b> finish all three tasks<br>median ≤ <b>6 min</b> in total<br>≥ <b>3 of 5</b> mention the score unprompted<br><span style="color:#9DA5B0;font-size:16px">then ask: 1–5, would you use it next week?</span></div>
+  <div style="font-size:19px;line-height:1.7">≥ <b>4 of 5</b> finish all tasks<br>median ≤ <b>6 min</b> in total<br>≥ <b>3 of 5</b> mention the score unprompted<br><span style="color:#9DA5B0;font-size:16px">then ask: 1–5, would you use it next week?</span></div>
 </div>
 </div>
-
 </body></html>
