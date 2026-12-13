@@ -2,8 +2,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useDB } from "@/lib/useDB";
-import { isAttending, isCompletedFor, me, now } from "@/lib/store";
+import { attendees, isAttending, me, myPlans, now } from "@/lib/store";
 import { Empty, PlanCard } from "@/components/ui";
+import { CATEGORY_ICON, clock, relative } from "@/lib/format";
 import type { Category } from "@/lib/types";
 
 const FILTERS: ("All" | Category)[] = ["All", "Sport", "Drinks", "Walk", "Food"];
@@ -14,36 +15,56 @@ export default function Tonight() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
   if (!db || !me(db)) return null;
   const t = now(db);
+  const user = me(db)!;
+  const next = myPlans(db).upcoming[0];
 
-  const mine = db.plans
-    .filter((p) => isAttending(db, p, db.me) && !isCompletedFor(db, p.id, db.me!) && p.startsAt > t - 3 * 3600_000)
-    .sort((a, b) => a.startsAt - b.startsAt);
   const soon = db.plans
     .filter((p) => !isAttending(db, p, db.me) && p.startsAt > t - 15 * 60_000 && p.startsAt < t + WINDOW_H * 3600_000)
-    .filter((p) => filter === "All" || p.category === filter)
     .sort((a, b) => a.startsAt - b.startsAt);
+  const shown = soon.filter((p) => filter === "All" || p.category === filter);
+  const later = db.plans.filter((p) => !isAttending(db, p, db.me) && p.startsAt >= t + WINDOW_H * 3600_000).sort((a, b) => a.startsAt - b.startsAt);
 
   return (
     <div className="stack">
-      {mine.length > 0 && (
-        <section>
-          <h2>Your plans</h2>
-          {mine.map((p) => <PlanCard key={p.id} db={db} plan={p} />)}
-        </section>
-      )}
-      <section>
-        <h2>Starting in the next {WINDOW_H} h</h2>
-        <div className="chips" role="tablist">
-          {FILTERS.map((f) => (
-            <button key={f} className={`chip ${filter === f ? "on" : ""}`} onClick={() => setFilter(f)}>{f}</button>
-          ))}
+      <div className="hero-panel">
+        <div className="sub">Hi {user.name} 👋</div>
+        <h1>Tonight in Barcelona</h1>
+        <div className="sub">Plans starting in the next {WINDOW_H} hours, with people who show up.</div>
+        <div className="stats">
+          <span>{soon.length} plans</span>
+          <span>{new Set(soon.flatMap((p) => attendees(db, p).map((u) => u.id))).size} people going</span>
+          <span>📍 {user.area}</span>
         </div>
-        {soon.length ? soon.map((p) => <PlanCard key={p.id} db={db} plan={p} />) : (
-          <Empty>Nothing here right now. <Link href="/new" className="lime">Post a plan</Link> and others can join.</Empty>
+      </div>
+
+      {next && (
+        <Link href={`/plan?id=${next.id}`} className="card ok row-between" data-testid="next-plan">
+          <span>
+            <span className="small muted">Your next plan</span><br />
+            <b>{CATEGORY_ICON[next.category]} {next.title}</b> · {clock(next.startsAt)} ({relative(next.startsAt, t)})
+          </span>
+          <span aria-hidden style={{ fontSize: 22 }}>›</span>
+        </Link>
+      )}
+
+      <div className="chips" role="tablist" aria-label="Filter plans">
+        {FILTERS.map((f) => (
+          <button key={f} role="tab" aria-selected={filter === f} className={`pill ${filter === f ? "on" : ""}`} onClick={() => setFilter(f)}>{f}</button>
+        ))}
+      </div>
+
+      <section className="stack">
+        {shown.length ? shown.map((p) => <PlanCard key={p.id} db={db} plan={p} />) : (
+          <Empty>
+            <b style={{ color: "var(--text)" }}>No {filter === "All" ? "" : filter.toLowerCase() + " "}plans in the next {WINDOW_H} h.</b><br />
+            {filter !== "All" && soon.length > 0
+              ? <button className="linkbtn" onClick={() => setFilter("All")}>Show all {soon.length} plans starting soon</button>
+              : later.length > 0 ? <span>{later.length} later tonight. </span> : null}
+            <Link href="/new" style={{ color: "var(--coral-text)", fontWeight: 800 }}>Or post one →</Link>
+          </Empty>
         )}
-        <p className="muted small">The number on each card is the host&apos;s show-up score: 70% showing up, 30% ratings, recent plans count more.</p>
       </section>
-      <Link href="/new" className="btn ghost" data-testid="post-cta">＋ Post a plan</Link>
+      <p className="faint small center-text">Everyone is ID-verified · photos: <Link href="/credits" style={{ textDecoration: "underline" }}>credits</Link></p>
     </div>
   );
 }

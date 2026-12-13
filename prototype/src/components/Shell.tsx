@@ -1,12 +1,15 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useDB } from "@/lib/useDB";
-import { me, resetClock, scoreOf } from "@/lib/store";
-import { ScoreBadge } from "./ui";
+import { me, resetClock } from "@/lib/store";
+import { canLeave } from "@/lib/guard";
+import { hideToast, useToast } from "@/lib/toast";
+import { Avatar } from "./ui";
 
 const OPEN_ROUTES = ["/welcome", "/join", "/tester"];
+const TAB_ROUTES = ["/", "/plans", "/me"];
 
 // Where the on-screen back button goes when there is no in-app history (e.g. a shared link).
 function parentOf(path: string) {
@@ -14,9 +17,27 @@ function parentOf(path: string) {
   return "/";
 }
 
+const Icon = {
+  tonight: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>,
+  plans: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg>,
+  profile: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/></svg>,
+};
+
+function ToastHost() {
+  const t = useToast();
+  if (!t) return null;
+  return (
+    <div className="toast" role="status" data-testid="toast">
+      <span>✓ {t.text}</span>
+      {t.action && <button onClick={() => { t.action!.run(); hideToast(); }} data-testid="toast-action">{t.action.label}</button>}
+    </div>
+  );
+}
+
 export default function Shell({ children }: { children: React.ReactNode }) {
   const db = useDB();
-  const path = usePathname() || "/";
+  const raw = usePathname() || "/";
+  const path = raw.length > 1 ? raw.replace(/\/$/, "") : raw; // static export adds a trailing slash
   const router = useRouter();
   const user = db ? me(db) : undefined;
   const open = OPEN_ROUTES.some((r) => path.startsWith(r));
@@ -25,31 +46,43 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     if (db && !user && !open) router.replace("/welcome");
   }, [db, user, open, router]);
 
-  if (!db) return <div className="app"><div className="loading">Loading…</div></div>;
-  if (!user && !open) return <div className="app"><div className="loading">…</div></div>;
+  // Each new screen starts at the top (the browser otherwise keeps the old scroll position).
+  useEffect(() => { window.scrollTo(0, 0); }, [path]);
+
+  // The + Post button hides while scrolling down through plans, so it never covers a card's Join.
+  const [fabHidden, setFabHidden] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => { const y = window.scrollY; setFabHidden(y > last && y > 80); last = y; };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Skeleton screen while the local data loads (feels faster than a spinner).
+  if (!db || (!user && !open)) return <div className="app"><div className="loading"><div className="skel" /><div className="skel" /></div></div>;
 
   // The welcome screen is the first thing the app shows: full screen, no header or tabs.
   if (path.startsWith("/welcome")) return <div className="app app-welcome">{children}</div>;
 
-  const s = user ? scoreOf(db, user.id) : null;
+  const isTab = TAB_ROUTES.includes(path);
   const showBack = path !== "/";
+  const stickyPage = path.startsWith("/plan?") || path === "/plan" || path.startsWith("/rate") || path.startsWith("/new") || path.startsWith("/join");
   const goBack = () => {
+    if (!canLeave()) return;
     if (window.history.length > 1) router.back();
     else router.push(parentOf(path));
   };
   return (
     <div className="app">
       <header className="top">
-        {showBack && (
-          <button className="back" onClick={goBack} aria-label="Back" data-testid="back">←</button>
-        )}
+        {showBack && <button className="back" onClick={goBack} aria-label="Back" data-testid="back">←</button>}
         <Link href="/" className="brand">
           {/* eslint-disable-next-line @next/next/no-img-element -- static export, tiny SVG */}
-          <img src={`${process.env.NEXT_PUBLIC_BASE_PATH}/logo.svg`} alt="" width={26} height={26} /> MOVE!
+          <img src={`${process.env.NEXT_PUBLIC_BASE_PATH}/logo.svg`} alt="" width={28} height={28} /> MOVE!
         </Link>
-        {user && s && (
-          <Link href="/me" className="top-score" aria-label="My show-up score">
-            <span className="muted small">{user.name}</span> <ScoreBadge score={s.score} size="sm" />
+        {user && (
+          <Link href="/me" className="me-chip" aria-label="My profile and show-up score">
+            <Avatar user={user} size={32} />
           </Link>
         )}
       </header>
@@ -59,14 +92,18 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <button onClick={resetClock}>back to real time</button>
         </div>
       )}
-      <main className="content">{children}</main>
-      {user && (
-        <nav className="bottom-nav">
-          <Link href="/" className={path === "/" ? "on" : ""}>Tonight</Link>
-          <Link href="/new" className={path.startsWith("/new") ? "on" : ""}>＋ Post</Link>
-          <Link href="/me" className={path.startsWith("/me") ? "on" : ""}>My score</Link>
+      <main className={`content ${stickyPage ? "has-sticky" : ""}`}><div key={path} className={`page ${isTab ? "" : "slide"}`}>{children}</div></main>
+      {user && path === "/" && (
+        <Link href="/new" className={`fab ${fabHidden ? "hide" : ""}`} data-testid="post-cta" aria-label="Post a plan"><span className="plus">+</span> Post</Link>
+      )}
+      {user && isTab && (
+        <nav className="tabbar" aria-label="Main">
+          <Link href="/" className={path === "/" ? "on" : ""}>{Icon.tonight}Tonight</Link>
+          <Link href="/plans" className={path.startsWith("/plans") ? "on" : ""} data-testid="tab-plans">{Icon.plans}My plans</Link>
+          <Link href="/me" className={path.startsWith("/me") ? "on" : ""} data-testid="tab-profile">{Icon.profile}Profile</Link>
         </nav>
       )}
+      <ToastHost />
     </div>
   );
 }

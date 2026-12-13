@@ -5,10 +5,15 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "MOVE! · Tonight's plans",
   description: "Join a plan in the next few hours with ID-verified people who actually show up.",
-  icons: { icon: `${process.env.NEXT_PUBLIC_BASE_PATH}/logo.svg` },
+  icons: { icon: `${process.env.NEXT_PUBLIC_BASE_PATH}/logo.svg`, apple: `${process.env.NEXT_PUBLIC_BASE_PATH}/icon-192.png` },
+  manifest: `${process.env.NEXT_PUBLIC_BASE_PATH}/manifest.webmanifest`,
+  appleWebApp: { capable: true, title: "MOVE!", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0E1116" };
+export const viewport: Viewport = {
+  width: "device-width", initialScale: 1, viewportFit: "cover",
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#FFF8F1" }, { media: "(prefers-color-scheme: dark)", color: "#1C1714" }],
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

@@ -30,6 +30,7 @@ function RateForm() {
   const v = (uid: string): Verdict => verdicts[uid] ?? { showedUp: true, stars: 0 };
   const set = (uid: string, patch: Partial<Verdict>) => setVerdicts((s) => ({ ...s, [uid]: { ...v(uid), ...patch } }));
   const ready = others.length > 0 && others.every((u) => !v(u.id).showedUp || v(u.id).stars > 0);
+  const missing = others.filter((u) => v(u.id).showedUp && v(u.id).stars === 0).length;
 
   function send() {
     const before = scoreOf(db!, db!.me!).score;
@@ -39,24 +40,28 @@ function RateForm() {
 
   return (
     <div className="stack">
-      <h1>How was it?</h1>
-      <p className="muted">{plan.title}. Mark who showed up and rate them. Only showing up and ratings count; nothing else is shared.</p>
-      {others.length === 0 && <p className="muted">Nobody else joined this plan yet, so there is no one to rate.</p>}
+      <div>
+        <h1>How was it?</h1>
+        <p className="muted">{plan.title}. Tell us who came, and how it went.</p>
+      </div>
+      <div className="card soft small">🔒 Your ratings stay hidden until the others rate you too, so everyone can be honest.</div>
+      {others.length === 0 && <p className="muted">Nobody else joined this plan, so there is no one to rate.</p>}
       {others.map((u) => (
         <div key={u.id} className="card rate-row" data-testid={`rate-${u.id}`}>
-          <div className="row-between">
-            <span className="person"><Avatar user={u} /> <b>{u.name}</b>{u.id === plan.hostId ? <span className="muted small"> host</span> : null}</span>
-            <div className="seg">
-              <button type="button" className={v(u.id).showedUp ? "on" : ""} onClick={() => set(u.id, { showedUp: true })}>Showed up</button>
-              <button type="button" className={!v(u.id).showedUp ? "on bad" : ""} onClick={() => set(u.id, { showedUp: false })} data-testid={`noshow-${u.id}`}>No-show</button>
-            </div>
+          <div className="person"><Avatar user={u} size={40} /><b className="grow">{u.name}</b>{u.id === plan.hostId ? <span className="muted small">host</span> : null}</div>
+          <div className="seg2">
+            <button type="button" className={`came ${v(u.id).showedUp ? "on" : ""}`} onClick={() => set(u.id, { showedUp: true })}>✓ Came</button>
+            <button type="button" className={`no ${!v(u.id).showedUp ? "on" : ""}`} onClick={() => set(u.id, { showedUp: false })} data-testid={`noshow-${u.id}`}>Didn&apos;t come</button>
           </div>
           {v(u.id).showedUp
             ? <Stars value={v(u.id).stars} onChange={(n) => set(u.id, { stars: n })} name={u.id} />
-            : <p className="muted small">No rating for a no-show. It lowers their show-up score, not yours.</p>}
+            : <p className="muted small">A no-show lowers their show-up score, not yours. No stars needed.</p>}
         </div>
       ))}
-      <button className="btn" disabled={!ready} onClick={send} data-testid="send-ratings">Send ratings</button>
+      <div className="sticky-bar">
+        {!ready && missing > 0 && <div className="hint">Give stars to {missing} more {missing === 1 ? "person" : "people"}</div>}
+        <button className="btn" disabled={!ready} onClick={send} data-testid="send-ratings">Send</button>
+      </div>
     </div>
   );
 }

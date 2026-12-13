@@ -23,6 +23,7 @@ export type Plan = {
   hostId: string;
   createdAt: number;
   hostCheckedInAt?: number;
+  image?: string;          // photo key in public/img (falls back to the category photo)
 };
 
 export type JoinStatus = "joined" | "cancelled" | "checkedIn";

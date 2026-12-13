@@ -1,29 +1,31 @@
 "use client";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef, useState, ViewTransition } from "react";
 import { useDB } from "@/lib/useDB";
 import {
   attendees, cancelPlan, checkIn, checkInState, CHECKIN_OPENS_MIN, hasCheckedIn, isAttending, isCompletedFor,
-  joinPlan, jumpToStart, LATE_CANCEL_MIN, myJoin, myRatingsFor, now, planById, scoreEvents, scoreOf, spotsLeft, track, userById,
+  joinPlan, jumpToStart, LATE_CANCEL_MIN, myJoin, myRatingsFor, now, planById, scoreOf, showUpCount, spotsLeft, track, userById,
 } from "@/lib/store";
-import { Avatar, ScoreBadge } from "@/components/ui";
+import { Avatar, ScoreRing, TrustChip, scoreForDisplay } from "@/components/ui";
 import { CATEGORY_ICON, clock, relative } from "@/lib/format";
+import { showToast } from "@/lib/toast";
+import { photoCredit, photoSrc } from "@/lib/photos";
 
 function PlanDetail() {
   const id = useSearchParams().get("id") ?? "";
   const db = useDB();
   const viewed = useRef(false);
+  const [justJoined, setJustJoined] = useState(false);
   useEffect(() => { if (db && id && !viewed.current) { viewed.current = true; track("view_plan", { planId: id }); } }, [db, id]);
   if (!db) return null;
   const plan = planById(db, id);
-  if (!plan) return <div className="stack"><p>Plan not found.</p><Link href="/" className="lime">Back to tonight</Link></div>;
+  if (!plan) return <div className="stack"><p>Plan not found.</p><Link href="/" className="accent">Back to tonight</Link></div>;
 
   const t = now(db);
   const host = userById(db, plan.hostId)!;
   const hostScore = scoreOf(db, host.id);
-  const hostEvents = scoreEvents(db, host.id);
-  const hostShows = hostEvents.filter((e) => e.showedUp).length;
+  const hc = showUpCount(db, host.id);
   const people = attendees(db, plan);
   const left = spotsLeft(db, plan);
   const iAmHost = plan.hostId === db.me;
@@ -35,81 +37,115 @@ function PlanDetail() {
   const completed = db.me ? isCompletedFor(db, plan.id, db.me) : false;
   const lateIfCancelNow = plan.startsAt - t < LATE_CANCEL_MIN * 60_000;
 
+  function doJoin() {
+    joinPlan(plan!.id);
+    setJustJoined(true);
+    showToast(`You're in: ${plan!.title}, ${clock(plan!.startsAt)}`);
+  }
+  function leave() {
+    const msg = lateIfCancelNow
+      ? "Leave this plan? It starts in under 2 h, so this counts as a late cancel: half a show-up on your score."
+      : "Leave this plan? It starts in more than 2 h, so your score isn't affected.";
+    if (confirm(msg)) { cancelPlan(plan!.id); showToast("You left the plan"); }
+  }
+  async function share() {
+    const url = window.location.href;
+    const text = `I'm going to ${plan!.title} at ${clock(plan!.startsAt)} (${plan!.place}). Plan on MOVE!: ${url}`;
+    track("share_plan", { planId: plan!.id });
+    if (navigator.share) { try { await navigator.share({ title: "My MOVE! plan", text, url }); } catch { /* cancelled */ } }
+    else { await navigator.clipboard?.writeText(text); showToast("Plan details copied: send them to a friend"); }
+  }
+
+  // ---- the one main action, pinned to the bottom ----
+  let bar: React.ReactNode;
+  if (completed) bar = <Link href="/me" className="btn trust" data-testid="completed">✓ Completed · see my score</Link>;
+  else if (!attending) bar = (
+    <>
+      <div className="hint">{left === 0 ? "This plan is full" : `${left} spot${left > 1 ? "s" : ""} left · free to join`}</div>
+      <button className="btn" disabled={left === 0} data-testid="join" onClick={doJoin}>{left === 0 ? "Plan is full" : "Join plan"}</button>
+    </>
+  );
+  else if (checked && !rated) bar = <Link href={`/rate?id=${plan.id}`} className="btn" data-testid="go-rate">⭐ Rate the group</Link>;
+  else if (!checked && ci === "open") bar = <button className="btn trust" data-testid="checkin" onClick={() => checkIn(plan.id)}>📍 I&apos;m here: check in</button>;
+  else if (!checked && ci === "early") bar = (
+    <>
+      <div className="hint">{iAmHost ? "You're hosting ✓" : "You're in ✓"} · reminder 1 h before</div>
+      <button className="btn" disabled>📍 Check-in opens at {clock(plan.startsAt - CHECKIN_OPENS_MIN * 60_000)}</button>
+    </>
+  );
+  else bar = <button className="btn" disabled>Check-in closed</button>;
+
   return (
     <div className="stack">
-      <h1 className="h-plan">{CATEGORY_ICON[plan.category]} {plan.title}</h1>
-      <div className="card">
-        <div>🕢 <b>{clock(plan.startsAt)}</b> · {relative(plan.startsAt, t)}</div>
-        <div>📍 {plan.place}, {plan.area}</div>
-        <div>👥 {people.length} of {plan.spots} going{left === 0 ? " · full" : ` · ${left} spot${left > 1 ? "s" : ""} left`}</div>
+      <div className="hero-art">
+        <ViewTransition name={`plan-photo-${plan.id}`} share="morph" default="none">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
+          <img src={photoSrc(plan)} alt="" className="photo" />
+        </ViewTransition>
+        <span className="shade" />
+        <span className="chip">⏱ {relative(plan.startsAt, t)} · {clock(plan.startsAt)}</span>
+        <span className="cat-badge" aria-hidden>{CATEGORY_ICON[plan.category]} {plan.category}</span>
+        {photoCredit(plan) && <Link href="/credits" className="credit">📷 {photoCredit(plan).author} · {photoCredit(plan).license}</Link>}
+      </div>
+      <div>
+        <h1>{plan.title}</h1>
+        <p className="muted">📍 {plan.place}, {plan.area}</p>
       </div>
 
-      <div className="card host">
-        <Avatar user={host} size={44} />
-        <div className="grow">
-          <div className="muted small">{iAmHost ? "Hosted by you" : "Host"}</div>
-          <b>{host.name}</b> · {hostScore.label}
-          <div className="muted small">{hostEvents.length === 0 ? "New member · starts at 65" : <>showed up to {hostShows} of {hostEvents.length} plans · rated {hostScore.bayes.toFixed(1)} ★</>}</div>
+      {justJoined && attending && !completed && (
+        <div className="card ok celebrate" data-testid="joined">
+          <div className="burst">🎉</div>
+          <b>You&apos;re in!</b>
+          <p className="small muted">We&apos;ll remind you 1 h before. See you at {clock(plan.startsAt)}.</p>
         </div>
-        <ScoreBadge score={hostScore.score} label={hostScore.label} size="lg" />
+      )}
+      {!justJoined && attending && !completed && (
+        <div className="card ok" data-testid="joined"><b>{iAmHost ? "You're hosting ✓" : "You're in ✓"}</b>
+          <p className="small muted">Can&apos;t make it? Leaving more than 2 h before doesn&apos;t affect your score.</p></div>
+      )}
+
+      <div className="card host">
+        <Avatar user={host} size={52} />
+        <div className="grow">
+          <div className="small muted">{iAmHost ? "Hosted by you" : "Host"} · <span className="verified">✓ ID verified</span></div>
+          <div style={{ fontWeight: 800, fontSize: 17 }}>{host.name} <TrustChip db={db} userId={host.id} /></div>
+          <div className="small muted">
+            {hc.total === 0 ? "New member: no plans yet" : <>Showed up <b style={{ color: "var(--text)" }}>{hc.shows} of {hc.total}</b> plans · rated {hostScore.bayes.toFixed(1)} ★</>}
+          </div>
+        </div>
+        <ScoreRing score={scoreForDisplay(db, host.id)} size={54} stroke={6} />
       </div>
 
       <section>
-        <h2>Who&apos;s going</h2>
-        <div className="people">
-          {people.map((u) => {
-            const s = scoreOf(db, u.id);
-            return (
-              <div key={u.id} className="person">
-                <Avatar user={u} /> <span className="grow">{u.id === db.me ? "You" : u.name}{u.id === plan.hostId ? " (host)" : ""}</span>
-                <ScoreBadge score={s.score} size="sm" />
-              </div>
-            );
-          })}
+        <h2>Who&apos;s going · {people.length} of {plan.spots}</h2>
+        <div className="card people">
+          {people.map((u) => (
+            <div key={u.id} className="person">
+              <Avatar user={u} size={38} />
+              <span className="grow"><b>{u.id === db.me ? "You" : u.name}</b>{u.id === plan.hostId ? <span className="muted small"> · host</span> : null}</span>
+              <TrustChip db={db} userId={u.id} />
+            </div>
+          ))}
+          {left > 0 && <div className="person faint small"><span className="avatar" style={{ width: 38, height: 38, background: "var(--surface-2)", color: "var(--faint)", border: "1.5px dashed var(--border-strong)" }}>+</span>{left} spot{left > 1 ? "s" : ""} open</div>}
         </div>
       </section>
 
-      {/* ----- actions, by state ----- */}
-      {completed ? (
-        <div className="card done" data-testid="completed">
-          <b>✓ Plan completed</b>
-          <p className="muted small">You showed up and ratings went both ways.</p>
-          <Link href="/me" className="btn">See my show-up score</Link>
-        </div>
-      ) : !attending ? (
-        <button className="btn" disabled={left === 0} data-testid="join" onClick={() => joinPlan(plan.id)}>
-          {left === 0 ? "Plan is full" : "Join plan"}
-        </button>
-      ) : (
-        <div className="stack-sm">
-          <div className="card done" data-testid="joined">
-            <b>{iAmHost ? "You're hosting ✓" : "You're in ✓"}</b>
-            <p className="muted small">Reminder 1 h before. Can&apos;t make it? Cancel more than 2 h before so your score isn&apos;t affected.</p>
-          </div>
+      <div className="grid2">
+        <button className="btn ghost sm" onClick={share} data-testid="share">🔗 Share with a friend</button>
+        <button className="btn ghost sm" onClick={() => { track("report", { planId: plan.id }); showToast("Thanks. Our team will look at this (demo)"); }}>⚑ Report</button>
+      </div>
 
-          {checked && !rated && (
-            <Link href={`/rate?id=${plan.id}`} className="btn" data-testid="go-rate">Rate the group</Link>
-          )}
-          {!checked && ci === "open" && (
-            <button className="btn" data-testid="checkin" onClick={() => checkIn(plan.id)}>📍 I&apos;m here: check in</button>
-          )}
-          {!checked && ci === "early" && (
-            <>
-              <button className="btn" disabled>📍 Check-in opens at {clock(plan.startsAt - CHECKIN_OPENS_MIN * 60_000)}</button>
-              <div className="demo">
-                <span className="tag">demo</span> Testing now? Skip ahead in time:
-                <button className="btn ghost sm" data-testid="jump" onClick={() => jumpToStart(plan.id)}>⏩ Jump to start time</button>
-              </div>
-            </>
-          )}
-          {!iAmHost && join?.status === "joined" && ci !== "closed" && (
-            <button className="btn ghost danger" data-testid="cancel"
-              onClick={() => { if (!lateIfCancelNow || confirm("Under 2 h to go: this counts as a late cancel and lowers your score a little. Cancel anyway?")) cancelPlan(plan.id); }}>
-              Cancel{lateIfCancelNow ? " (late)" : ""}
-            </button>
-          )}
+      {attending && !checked && ci === "early" && (
+        <div className="demo">
+          <span className="tag">demo</span> Testing now? Skip ahead to the plan&apos;s start:
+          <button className="btn ghost sm" style={{ marginTop: 8 }} data-testid="jump" onClick={() => jumpToStart(plan.id)}>⏩ Jump to start time</button>
         </div>
       )}
+      {!iAmHost && join?.status === "joined" && ci !== "closed" && !checked && (
+        <button className="linkbtn danger" data-testid="cancel" onClick={leave}>Leave plan</button>
+      )}
+
+      <div className="sticky-bar">{bar}</div>
     </div>
   );
 }

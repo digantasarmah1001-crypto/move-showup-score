@@ -37,34 +37,46 @@ await page.getByTestId("plan-p-padel").waitFor();
 await shot("tonight");
 step("signed up and landed on Tonight");
 
-// Task 1: find a plan starting tonight and join it.
+// Quick join from the card, then Undo from the toast.
+await page.getByTestId("quickjoin-p-pingpong").click();
+await page.getByTestId("toast").waitFor();
+await page.getByTestId("toast-action").click();
+await page.getByTestId("quickjoin-p-pingpong").waitFor();
+step("quick Join on a card works, and Undo puts it back");
+
+// Task 1: find a plan starting tonight and join it (from the plan page's pinned Join bar).
 await page.getByTestId("plan-p-padel").click();
 await page.getByTestId("join").waitFor();
 await shot("plan");
 await page.getByTestId("join").click();
 await page.getByTestId("joined").waitFor();
 await shot("joined");
-step("task 1: joined Padel 2 v 2");
+step("task 1: joined Padel 2 v 2 from the pinned Join bar");
 await page.getByTestId("back").click();
-await page.getByTestId("plan-p-padel").waitFor();
-step("on-screen back from a plan returns to Tonight");
-await page.getByTestId("plan-p-padel").click();
+await page.getByTestId("next-plan").waitFor();
+step("on-screen back from a plan returns to Tonight (shows 'Your next plan')");
+await page.getByTestId("next-plan").click();
 await page.getByTestId("joined").waitFor();
 await page.goBack();
-await page.getByTestId("plan-p-padel").waitFor();
+await page.getByTestId("next-plan").waitFor();
 step("phone/browser back from a plan returns to Tonight");
+await page.getByTestId("tab-plans").click();
+await page.getByTestId("myplan-p-padel").waitFor();
+await shot("myplans");
+step("My plans tab lists the joined plan");
 
-// Task 2: post your own plan.
-await page.goto(BASE + "new/");
+// Task 2: post your own plan (from the small + Post button on Tonight).
+await page.goto(BASE);
+await page.getByTestId("post-cta").click();
 await page.getByTestId("title").fill("Sunset walk on the beach");
 await page.getByTestId("starts-60").click();
-await page.getByTestId("place").fill("Bogatell beach, lifeguard tower");
+await page.getByTestId("spot-suggestion").first().click();
 await shot("post");
 await page.getByTestId("publish").click();
-await page.getByText("You're hosting ✓").waitFor();
+await page.getByText("You're hosting ✓").first().waitFor();
 await page.waitForTimeout(6500); // simulated neighbours join
 await shot("hosting");
-const going = await page.locator(".people .person").count();
+const going = await page.locator(".people .person").filter({ has: page.locator(".grow b") }).count();
 if (going < 2) throw new Error("nobody joined the posted plan");
 step(`task 2: posted a plan, ${going} people going`);
 

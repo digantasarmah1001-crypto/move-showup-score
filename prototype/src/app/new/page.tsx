@@ -1,12 +1,23 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPlan, joinPlan, SEEDED_PEOPLE } from "@/lib/store";
+import { setLeaveGuard } from "@/lib/guard";
+import { showToast } from "@/lib/toast";
 import type { Category } from "@/lib/types";
 
 const CATEGORIES: Category[] = ["Sport", "Drinks", "Walk", "Food", "Culture"];
 const STARTS = [30, 60, 120, 180];
 const AREAS = ["Poblenou", "Barceloneta", "Gràcia", "El Born", "Eixample", "Sants"];
+// Suggested public meeting spots per neighbourhood (safer, and faster to fill in).
+const SPOTS: Record<string, string[]> = {
+  Poblenou: ["Bogatell beach, lifeguard tower", "Rambla del Poblenou tables", "Parc del Centre del Poblenou"],
+  Barceloneta: ["Barceloneta beach, Hotel W end", "Plaça de la Barceloneta", "Port Vell boardwalk"],
+  "Gràcia": ["Plaça del Sol", "Bunkers del Carmel", "Plaça de la Virreina"],
+  "El Born": ["Passeig del Born", "Parc de la Ciutadella gate", "Santa Maria del Mar steps"],
+  Eixample: ["Passeig de Sant Joan", "Jardins de la Torre de les Aigües", "Mercat de Sant Antoni"],
+  Sants: ["Parc de l'Espanya Industrial", "Plaça de Sants", "Montjuïc cable car stop"],
+};
 
 export default function NewPlan() {
   const router = useRouter();
@@ -17,44 +28,55 @@ export default function NewPlan() {
   const [area, setArea] = useState("Poblenou");
   const [spots, setSpots] = useState(4);
   const ok = title.trim().length >= 3 && place.trim().length >= 3;
+  const dirty = title.trim().length > 0 || place.trim().length > 0;
+
+  // "Discard draft?" before the back button throws the plan away.
+  useEffect(() => {
+    setLeaveGuard(dirty ? () => confirm("Discard this plan? What you typed will be lost.") : null);
+    return () => setLeaveGuard(null);
+  }, [dirty]);
 
   function publish() {
+    setLeaveGuard(null);
     const id = createPlan({ title, category, place, area, inMin, spots });
     // Simulated: a couple of people nearby join within seconds (real users do this in HW3).
     const others = SEEDED_PEOPLE.filter((p) => p !== "leo").slice(0, Math.min(2, spots - 1));
     others.forEach((u, i) => setTimeout(() => joinPlan(id, u), 2500 + i * 3500));
-    router.push(`/plan?id=${id}`);
+    showToast("Plan posted: people nearby can join now");
+    router.replace(`/plan?id=${id}`);
   }
 
   return (
     <div className="stack">
-      <h1>Post a plan</h1>
-      <p className="muted">Something for the next few hours. People nearby can join straight away.</p>
+      <div><h1>Post a plan</h1><p className="muted">Something for the next few hours. People nearby can join straight away.</p></div>
       <label className="field"><span>What</span>
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Sunset walk on the beach" data-testid="title" />
       </label>
       <div className="field"><span>Type</span>
-        <div className="chips">{CATEGORIES.map((c) => (
-          <button key={c} type="button" className={`chip ${category === c ? "on" : ""}`} onClick={() => setCategory(c)}>{c}</button>
+        <div className="chips wrap">{CATEGORIES.map((c) => (
+          <button key={c} type="button" className={`pill ${category === c ? "on" : ""}`} onClick={() => setCategory(c)}>{c}</button>
         ))}</div>
       </div>
       <div className="field"><span>Starts</span>
-        <div className="chips">{STARTS.map((m) => (
-          <button key={m} type="button" className={`chip ${inMin === m ? "on" : ""}`} onClick={() => setInMin(m)} data-testid={`starts-${m}`}>
+        <div className="chips wrap">{STARTS.map((m) => (
+          <button key={m} type="button" className={`pill ${inMin === m ? "on" : ""}`} onClick={() => setInMin(m)} data-testid={`starts-${m}`}>
             in {m < 60 ? `${m} min` : `${m / 60} h`}
           </button>
         ))}</div>
       </div>
-      <label className="field"><span>Where exactly</span>
-        <input value={place} onChange={(e) => setPlace(e.target.value)} placeholder="e.g. Bogatell beach, lifeguard tower" data-testid="place" />
-      </label>
       <label className="field"><span>Neighbourhood</span>
-        <select value={area} onChange={(e) => setArea(e.target.value)}>{AREAS.map((a) => <option key={a}>{a}</option>)}</select>
+        <select value={area} onChange={(e) => { setArea(e.target.value); setPlace(""); }}>{AREAS.map((a) => <option key={a}>{a}</option>)}</select>
       </label>
-      <label className="field"><span>How many people, including you: <b>{spots}</b></span>
+      <div className="field"><span>Meeting spot (public places are safest)</span>
+        <div className="chips wrap">{SPOTS[area].map((s) => (
+          <button key={s} type="button" className={`pill ${place === s ? "on" : ""}`} onClick={() => setPlace(s)} data-testid="spot-suggestion">{s}</button>
+        ))}</div>
+        <input value={place} onChange={(e) => setPlace(e.target.value)} placeholder="…or type another spot" data-testid="place" />
+      </div>
+      <label className="field"><span>How many people, including you: <b style={{ color: "var(--text)" }}>{spots}</b></span>
         <input type="range" min={2} max={10} value={spots} onChange={(e) => setSpots(+e.target.value)} />
       </label>
-      <button className="btn" disabled={!ok} onClick={publish} data-testid="publish">Publish plan</button>
+      <div className="sticky-bar"><button className="btn" disabled={!ok} onClick={publish} data-testid="publish">Publish plan</button></div>
     </div>
   );
 }

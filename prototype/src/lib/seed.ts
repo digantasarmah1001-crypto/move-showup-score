@@ -57,15 +57,15 @@ export function seedUsers(seed = DEFAULT_SEED): User[] {
 
 const MIN = 60_000;
 
-type PlanSeed = { id: string; title: string; category: Category; place: string; area: string; inMin: number; spots: number; host: string; joined: string[] };
+type PlanSeed = { id: string; title: string; category: Category; place: string; area: string; inMin: number; spots: number; host: string; joined: string[]; image: string };
 
 const PLAN_SEEDS: PlanSeed[] = [
-  { id: "p-pingpong", title: "Ping-pong on the rambla", category: "Sport", place: "Rambla del Poblenou tables", area: "Poblenou", inMin: 40, spots: 4, host: "marta", joined: [] },
-  { id: "p-sunset", title: "Sunset walk to the bunkers", category: "Walk", place: "Bunkers del Carmel", area: "Gràcia", inMin: 70, spots: 6, host: "sam", joined: ["ana"] },
-  { id: "p-padel", title: "Padel 2 v 2", category: "Sport", place: "Club Poblenou, court 3", area: "Poblenou", inMin: 110, spots: 4, host: "marta", joined: ["ana"] },
-  { id: "p-run", title: "Beach run 5K", category: "Sport", place: "Bogatell beach, lifeguard tower", area: "Barceloneta", inMin: 140, spots: 8, host: "leo", joined: ["nico", "sam"] },
-  { id: "p-vermut", title: "Vermut & chat", category: "Drinks", place: "Bar Electricitat", area: "Barceloneta", inMin: 170, spots: 5, host: "ana", joined: ["marta"] },
-  { id: "p-tapas", title: "Language exchange tapas", category: "Food", place: "Plaça del Sol", area: "Gràcia", inMin: 175, spots: 6, host: "nico", joined: ["leo"] },
+  { id: "p-pingpong", title: "Ping-pong on the rambla", category: "Sport", place: "Rambla del Poblenou tables", area: "Poblenou", inMin: 40, spots: 4, host: "marta", joined: [] , image: "pingpong" },
+  { id: "p-sunset", title: "Sunset walk to the bunkers", category: "Walk", place: "Bunkers del Carmel", area: "Gràcia", inMin: 70, spots: 6, host: "sam", joined: ["ana"] , image: "sunset" },
+  { id: "p-padel", title: "Padel 2 v 2", category: "Sport", place: "Club Poblenou, court 3", area: "Poblenou", inMin: 110, spots: 4, host: "marta", joined: ["ana"] , image: "padel" },
+  { id: "p-run", title: "Beach run 5K", category: "Sport", place: "Bogatell beach, lifeguard tower", area: "Barceloneta", inMin: 140, spots: 8, host: "leo", joined: ["nico", "sam"] , image: "run" },
+  { id: "p-vermut", title: "Vermut & chat", category: "Drinks", place: "Bar Electricitat", area: "Barceloneta", inMin: 170, spots: 5, host: "ana", joined: ["marta"] , image: "vermut" },
+  { id: "p-tapas", title: "Language exchange tapas", category: "Food", place: "Plaça del Sol", area: "Gràcia", inMin: 175, spots: 6, host: "nico", joined: ["leo"] , image: "tapas" },
 ];
 
 export function seedDB(now: number): DB {
@@ -73,8 +73,8 @@ export function seedDB(now: number): DB {
   const joins: Join[] = [];
   for (const s of PLAN_SEEDS) {
     plans.push({ id: s.id, title: s.title, category: s.category, place: s.place, area: s.area,
-      startsAt: now + s.inMin * MIN, spots: s.spots, hostId: s.host, createdAt: now - 30 * MIN });
+      startsAt: now + s.inMin * MIN, spots: s.spots, hostId: s.host, createdAt: now - 30 * MIN, image: s.image });
     for (const u of s.joined) joins.push({ planId: s.id, userId: u, status: "joined", joinedAt: now - 10 * MIN });
   }
-  return { version: 1, me: null, users: seedUsers(), plans, joins, ratings: [], events: [], clockOffset: 0 };
+  return { version: 2, me: null, users: seedUsers(), plans, joins, ratings: [], events: [], clockOffset: 0 };
 }

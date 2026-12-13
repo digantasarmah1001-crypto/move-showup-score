@@ -6,7 +6,7 @@ import { showUpBreakdown, type ScoreEvent } from "./score";
 import { seedDB, PERSONAS } from "./seed";
 import type { Category, DB, Join, Plan, Rating, User } from "./types";
 
-const KEY = "move-proto-v1";
+const KEY = "move-proto-v2";
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
 
@@ -23,7 +23,7 @@ function load(): DB {
   if (typeof window === "undefined") throw new Error("store used on the server");
   try {
     const raw = window.localStorage.getItem(KEY);
-    if (raw) { db = JSON.parse(raw) as DB; return db; }
+    if (raw) { const parsed = JSON.parse(raw) as DB; if (parsed.version === 2) { db = parsed; return db; } }
   } catch { /* corrupt data: start fresh */ }
   db = seedDB(Date.now());
   save();
@@ -119,6 +119,27 @@ export function scoreEvents(d: DB, userId: string): ScoreEvent[] {
 
 export function scoreOf(d: DB, userId: string) { return showUpBreakdown(scoreEvents(d, userId)); }
 
+// Members with fewer than NEW_MEMBER_PLANS plans are shown to others as "New" instead of a number:
+// a few plans say little, and a low number would scare people off before they've had a chance.
+export const NEW_MEMBER_PLANS = 3;
+export const isNewMember = (d: DB, userId: string) => scoreEvents(d, userId).length < NEW_MEMBER_PLANS;
+
+// "Showed up X of Y" in plain words, the first trust signal people read.
+export function showUpCount(d: DB, userId: string) {
+  const ev = scoreEvents(d, userId);
+  return { shows: ev.filter((e) => e.showedUp).length, total: ev.length };
+}
+
+// Plans the current user joined or hosts, split into upcoming and done.
+export function myPlans(d: DB) {
+  if (!d.me) return { upcoming: [] as Plan[], done: [] as Plan[] };
+  const mine = d.plans.filter((p) => isAttending(d, p, d.me));
+  const done = mine.filter((p) => isCompletedFor(d, p.id, d.me!)).sort((a, b) => b.startsAt - a.startsAt);
+  const upcoming = mine.filter((p) => !isCompletedFor(d, p.id, d.me!) && p.startsAt > now(d) - CHECKIN_CLOSES_MIN * 60_000)
+    .sort((a, b) => a.startsAt - b.startsAt);
+  return { upcoming, done };
+}
+
 export function northStar(d: DB) {
   const since = now(d) - NORTH_STAR_WINDOW_DAYS * DAY;
   const completed = new Set<string>();
@@ -150,6 +171,14 @@ export function joinPlan(planId: string, userId?: string) {
     if (existing) { existing.status = "joined"; existing.joinedAt = now(d); delete existing.cancelledAt; }
     else d.joins.push({ planId, userId: uid, status: "joined", joinedAt: now(d) });
     if (!userId) d.events.push({ name: "join_plan", at: now(d), props: { planId } });
+  });
+}
+
+// Undo a join within a few seconds of tapping it (toast "Undo"): no score effect.
+export function undoJoin(planId: string) {
+  commit((d) => {
+    d.joins = d.joins.filter((j) => !(j.planId === planId && j.userId === d.me && j.status === "joined"));
+    d.events.push({ name: "undo_join", at: now(d), props: { planId } });
   });
 }
 
