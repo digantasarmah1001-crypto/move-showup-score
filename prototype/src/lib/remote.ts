@@ -118,6 +118,15 @@ export const write = {
 // Where sign-in links return to (the app may live under a sub-path, e.g. on GitHub Pages).
 const joinUrl = () => `${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/join/`;
 
+// Which sign-in methods are switched on in Supabase (so the app never offers one that fails).
+export async function signInMethods(): Promise<{ google: boolean; email: boolean }> {
+  try {
+    const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key! } });
+    const s = (await res.json()) as { external?: Record<string, boolean> };
+    return { google: !!s.external?.google, email: s.external?.email !== false };
+  } catch { return { google: false, email: true }; }
+}
+
 export const auth = {
   google: () => supabase!.auth.signInWithOAuth({ provider: "google", options: { redirectTo: joinUrl() } }),
   signUp: (email: string, password: string) => supabase!.auth.signUp({ email, password, options: { emailRedirectTo: joinUrl() } }),
