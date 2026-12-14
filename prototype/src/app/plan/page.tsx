@@ -7,7 +7,7 @@ import {
   attendees, cancelPlan, checkIn, checkInState, CHECKIN_OPENS_MIN, hasCheckedIn, isAttending, isCompletedFor,
   joinPlan, jumpToStart, LATE_CANCEL_MIN, myJoin, myRatingsFor, now, planById, scoreOf, showUpCount, spotsLeft, track, userById,
 } from "@/lib/store";
-import { Avatar, ScoreRing, TrustChip, scoreForDisplay } from "@/components/ui";
+import { Avatar, DemoTag, ScoreRing, TrustChip, scoreForDisplay } from "@/components/ui";
 import { clock, relative } from "@/lib/format";
 import { Icon } from "@/components/Icon";
 import { showToast } from "@/lib/toast";
@@ -107,7 +107,7 @@ function PlanDetail() {
       <div className="card host">
         <Avatar user={host} size={52} />
         <div className="grow">
-          <div style={{ fontWeight: 800, fontSize: 17 }}>{iAmHost ? "Hosted by you" : `Hosted by ${host.name}`} <TrustChip db={db} userId={host.id} /></div>
+          <div style={{ fontWeight: 800, fontSize: 17 }}>{iAmHost ? "Hosted by you" : `Hosted by ${host.name}`}{host.demo && <DemoTag />} <TrustChip db={db} userId={host.id} /></div>
           <div className="small"><span className="verified">✓ ID verified</span></div>
           <div className="small muted">
             {hc.total === 0 ? "New member: no plans yet" : <>Showed up <b style={{ color: "var(--text)" }}>{hc.shows} of {hc.total}</b> plans · rated {hostScore.bayes.toFixed(1)} ★</>}
@@ -122,7 +122,7 @@ function PlanDetail() {
           {people.map((u) => (
             <div key={u.id} className="person">
               <Avatar user={u} size={38} />
-              <span className="grow"><b>{u.id === db.me ? "You" : u.name}</b>{u.id === plan.hostId ? <span className="muted small"> · host</span> : null}</span>
+              <span className="grow"><b>{u.id === db.me ? "You" : u.name}</b>{u.demo && <DemoTag />}{u.id === plan.hostId ? <span className="muted small"> · host</span> : null}</span>
               <TrustChip db={db} userId={u.id} />
             </div>
           ))}

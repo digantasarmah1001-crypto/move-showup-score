@@ -86,7 +86,7 @@ export function PlanCard({ db, plan }: { db: DB; plan: Plan }) {
           <div className="meta">{plan.area}, {plan.place}</div>
           <div className="who">
             <AvatarStack users={people} />
-            <span>{hosting ? "You're hosting" : <><b style={{ color: "var(--text)" }}>{host.name}</b> · {c.total ? `showed up ${c.shows}/${c.total}` : "new host"}</>}</span>
+            <span>{hosting ? "You're hosting" : <><b style={{ color: "var(--text)" }}>{host.name}</b>{host.demo && <DemoTag />} · {c.total ? `showed up ${c.shows}/${c.total}` : "new host"}</>}</span>
             {!hosting && <TrustChip db={db} userId={host.id} />}
           </div>
         </div>
@@ -100,6 +100,11 @@ export function PlanCard({ db, plan }: { db: DB; plan: Plan }) {
       </div>
     </Link>
   );
+}
+
+// Demo people and plans are always labelled, so nobody mistakes them for real members.
+export function DemoTag() {
+  return <span className="tag" style={{ marginLeft: 6 }} title="Demo person, not a real member">demo</span>;
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {

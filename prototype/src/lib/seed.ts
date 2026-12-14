@@ -51,7 +51,7 @@ export function seedUsers(seed = DEFAULT_SEED): User[] {
   return PERSONAS.map((p) => {
     const history = Array.from({ length: p.eventCount }, () => randomEvent(p, random));
     history.sort((x, y) => y.daysAgo - x.daysAgo);
-    return { id: p.id, name: p.name, area: p.area, hue: p.hue, verified: true, history };
+    return { id: p.id, name: p.name, area: p.area, hue: p.hue, verified: true, history, demo: true };
   });
 }
 
@@ -73,7 +73,7 @@ export function seedDB(now: number): DB {
   const joins: Join[] = [];
   for (const s of PLAN_SEEDS) {
     plans.push({ id: s.id, title: s.title, category: s.category, place: s.place, area: s.area,
-      startsAt: now + s.inMin * MIN, spots: s.spots, hostId: s.host, createdAt: now - 30 * MIN, image: s.image });
+      startsAt: now + s.inMin * MIN, spots: s.spots, hostId: s.host, createdAt: now - 30 * MIN, image: s.image, demo: true });
     for (const u of s.joined) joins.push({ planId: s.id, userId: u, status: "joined", joinedAt: now - 10 * MIN });
   }
   return { version: 2, me: null, users: seedUsers(), plans, joins, ratings: [], events: [], clockOffset: 0 };
@@ -95,3 +95,13 @@ export function refreshDemoPlans(db: DB, now: number): boolean {
   }
   return changed;
 }
+
+// Fixed database ids for the demo people and plans (HW3: they live in Supabase, flagged is_demo).
+export const DEMO_IDS: Record<string, string> = {
+  marta: "00000000-0000-4000-8000-000000000001", leo: "00000000-0000-4000-8000-000000000002",
+  sam: "00000000-0000-4000-8000-000000000003", nico: "00000000-0000-4000-8000-000000000004",
+  ana: "00000000-0000-4000-8000-000000000005",
+  "p-pingpong": "00000000-0000-4000-8000-0000000000a1", "p-sunset": "00000000-0000-4000-8000-0000000000a2",
+  "p-padel": "00000000-0000-4000-8000-0000000000a3", "p-run": "00000000-0000-4000-8000-0000000000a4",
+  "p-vermut": "00000000-0000-4000-8000-0000000000a5", "p-tapas": "00000000-0000-4000-8000-0000000000a6",
+};

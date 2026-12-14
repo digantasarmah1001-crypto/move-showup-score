@@ -10,6 +10,8 @@ export type User = {
   hue: number;            // avatar colour
   history: ScoreEvent[];  // past plans before this prototype session (seeded users only)
   isMe?: boolean;
+  demo?: boolean;          // demo person, labelled in the app
+  admin?: boolean;         // MOVE! team: can open the analytics funnel
 };
 
 export type Plan = {
@@ -24,6 +26,7 @@ export type Plan = {
   createdAt: number;
   hostCheckedInAt?: number;
   image?: string;          // photo key in public/img (falls back to the category photo)
+  demo?: boolean;          // demo plan that restarts later today
 };
 
 export type JoinStatus = "joined" | "cancelled" | "checkedIn";
@@ -58,4 +61,5 @@ export type DB = {
   ratings: Rating[];
   events: AnalyticsEvent[];
   clockOffset: number;    // demo control: lets a tester jump to a plan's start time
+  account?: { email: string | null } | null; // HW3: signed-in account (null = signed out); absent in browser-only mode
 };

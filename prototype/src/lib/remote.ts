@@ -1,0 +1,123 @@
+// remote.ts: the HW3 database (Supabase). Only store.ts talks to this file.
+// Without the two public env vars the app falls back to the HW2 browser-only mode.
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { Category, DB, Join, Plan, Rating, User } from "./types";
+import type { ScoreEvent } from "./score";
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+export const REMOTE = Boolean(url && key);
+export const supabase: SupabaseClient | null = REMOTE
+  ? createClient(url!, key!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } })
+  : null;
+
+const HISTORY_DAYS = 120; // plans older than this no longer move a score much (30-day half-life)
+const ms = (iso: string | null | undefined) => (iso ? new Date(iso).getTime() : undefined);
+
+type ProfileRow = { id: string; name: string; area: string; verified: boolean; hue: number; is_demo: boolean; is_admin: boolean; history: ScoreEvent[] };
+type PlanRow = { id: string; host_id: string; title: string; category: Category; place: string; area: string; starts_at: string; spots: number; image: string | null; host_checked_in_at: string | null; created_at: string; demo_offset_min: number | null };
+type JoinRow = { plan_id: string; user_id: string; status: Join["status"]; joined_at: string; cancelled_at: string | null; checked_in_at: string | null };
+type RatingRow = { plan_id: string; rater_id: string; ratee_id: string; showed_up: boolean; stars: number | null; created_at: string };
+type ScoreRow = { user_id: string; plan_id: string; starts_at: string; showed_up: boolean; stars: number | null; votes: number };
+type EventRow = { name: string; at: string; props: Record<string, string | number | boolean> };
+
+// One "rater" id stands for the group's combined verdict on a person, so nobody sees who gave which stars.
+export const GROUP_RATER = "group";
+
+function check<T>(res: { data: T | null; error: { message: string } | null }): T {
+  if (res.error) throw new Error(res.error.message);
+  return res.data as T;
+}
+
+// Reads everything the signed-in person may see and shapes it like the HW2 browser database.
+export async function fetchDB(clockOffset: number): Promise<DB> {
+  const sb = supabase!;
+  const { data: { session } } = await sb.auth.getSession();
+  const empty: DB = { version: 3, me: null, users: [], plans: [], joins: [], ratings: [], events: [], clockOffset, account: null };
+  if (!session) return empty;
+  const uid = session.user.id;
+  await sb.rpc("refresh_demo_plans"); // demo plans restart later today once they've begun
+  const since = new Date(Date.now() - HISTORY_DAYS * 86_400_000).toISOString();
+  const [profiles, plans, joins, mine, scores, events] = await Promise.all([
+    sb.from("profiles").select("id,name,area,verified,hue,is_demo,is_admin,history"),
+    sb.from("plans").select("*").gte("starts_at", since),
+    sb.from("joins").select("*"),
+    sb.from("ratings").select("*").eq("rater_id", uid),
+    sb.rpc("score_rows"),
+    sb.from("events").select("name,at,props").order("at"),
+  ]);
+  const users: User[] = check<ProfileRow[]>(profiles).map((p) => ({
+    id: p.id, name: p.name, area: p.area, verified: p.verified, hue: p.hue,
+    history: p.is_demo ? p.history : [], isMe: p.id === uid, demo: p.is_demo, admin: p.is_admin,
+  }));
+  const ratings: Rating[] = [
+    ...check<RatingRow[]>(mine).map((r) => ({ planId: r.plan_id, raterId: r.rater_id, rateeId: r.ratee_id, showedUp: r.showed_up, stars: r.stars, createdAt: ms(r.created_at)! })),
+    ...check<ScoreRow[]>(scores).map((s) => ({ planId: s.plan_id, raterId: GROUP_RATER, rateeId: s.user_id, showedUp: s.showed_up,
+      stars: s.stars === null ? null : Number(s.stars), createdAt: ms(s.starts_at)! })),
+  ];
+  return {
+    version: 3,
+    me: users.some((u) => u.id === uid) ? uid : null,
+    users,
+    plans: check<PlanRow[]>(plans).map((p): Plan => ({
+      id: p.id, title: p.title, category: p.category, place: p.place, area: p.area, startsAt: ms(p.starts_at)!, spots: p.spots,
+      hostId: p.host_id, createdAt: ms(p.created_at)!, hostCheckedInAt: ms(p.host_checked_in_at), image: p.image ?? undefined, demo: p.demo_offset_min !== null,
+    })),
+    joins: check<JoinRow[]>(joins).map((j): Join => ({
+      planId: j.plan_id, userId: j.user_id, status: j.status, joinedAt: ms(j.joined_at)!, cancelledAt: ms(j.cancelled_at), checkedInAt: ms(j.checked_in_at),
+    })),
+    ratings,
+    events: check<EventRow[]>(events).map((e) => ({ name: e.name, at: ms(e.at)!, props: e.props })),
+    clockOffset,
+    account: { email: session.user.email ?? null },
+  };
+}
+
+const iso = (t: number) => new Date(t).toISOString();
+
+// ---------- writes: one function per action in store.ts ----------
+export const write = {
+  async profile(id: string, name: string, area: string, verified: boolean, hue: number) {
+    check(await supabase!.from("profiles").upsert({ id, name, area, verified, hue }));
+  },
+  async event(name: string, props: Record<string, string | number | boolean> = {}) {
+    check(await supabase!.from("events").insert({ name, props }));
+  },
+  async join(planId: string, userId: string, at: number) {
+    check(await supabase!.from("joins").upsert({ plan_id: planId, user_id: userId, status: "joined", joined_at: iso(at), cancelled_at: null }));
+  },
+  async demoJoin(planId: string, personId: string) {
+    check(await supabase!.rpc("demo_join", { p_plan: planId, p_person: personId }));
+  },
+  async undoJoin(planId: string, userId: string) {
+    check(await supabase!.from("joins").delete().eq("plan_id", planId).eq("user_id", userId));
+  },
+  async cancel(planId: string, userId: string, at: number) {
+    check(await supabase!.from("joins").update({ status: "cancelled", cancelled_at: iso(at) }).eq("plan_id", planId).eq("user_id", userId));
+  },
+  async plan(p: Plan) {
+    check(await supabase!.from("plans").insert({ id: p.id, host_id: p.hostId, title: p.title, category: p.category, place: p.place,
+      area: p.area, starts_at: iso(p.startsAt), spots: p.spots, image: p.image ?? null }));
+  },
+  async hostCheckIn(planId: string, at: number) {
+    check(await supabase!.from("plans").update({ host_checked_in_at: iso(at) }).eq("id", planId));
+  },
+  async checkIn(planId: string, userId: string, at: number) {
+    check(await supabase!.from("joins").update({ status: "checkedIn", checked_in_at: iso(at) }).eq("plan_id", planId).eq("user_id", userId));
+  },
+  async ratings(rows: Rating[]) {
+    check(await supabase!.from("ratings").upsert(rows.map((r) => ({ plan_id: r.planId, rater_id: r.raterId, ratee_id: r.rateeId, showed_up: r.showedUp, stars: r.stars }))));
+  },
+  async demoRateBack(planId: string) {
+    check(await supabase!.rpc("demo_rate_back", { p_plan: planId }));
+  },
+};
+
+// ---------- sign-in ----------
+export const auth = {
+  google: () => supabase!.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/join` } }),
+  signUp: (email: string, password: string) => supabase!.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/join` } }),
+  signIn: (email: string, password: string) => supabase!.auth.signInWithPassword({ email, password }),
+  signOut: () => supabase!.auth.signOut(),
+};

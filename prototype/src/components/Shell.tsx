@@ -8,7 +8,7 @@ import { canLeave } from "@/lib/guard";
 import { hideToast, useToast } from "@/lib/toast";
 import { Avatar } from "./ui";
 
-const OPEN_ROUTES = ["/welcome", "/join", "/tester"];
+const OPEN_ROUTES = ["/welcome", "/join", "/tester", "/admin"];
 const TAB_ROUTES = ["/", "/plans", "/me"];
 
 // Where the on-screen back button goes when there is no in-app history (e.g. a shared link).
@@ -43,7 +43,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const open = OPEN_ROUTES.some((r) => path.startsWith(r));
 
   useEffect(() => {
-    if (db && !user && !open) router.replace("/welcome");
+    // Signed in but no profile yet (HW3): finish sign-up first. Otherwise start at the welcome screen.
+    if (db && !user && !open) router.replace(db.account ? "/join" : "/welcome");
   }, [db, user, open, router]);
 
   // Each new screen starts at the top (the browser otherwise keeps the old scroll position).

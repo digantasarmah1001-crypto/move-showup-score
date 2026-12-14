@@ -1,11 +1,11 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { clearDraft, useDraft } from "@/lib/draft";
 import { Icon } from "@/components/Icon";
 import { useDB } from "@/lib/useDB";
 import { attendees, planById, scoreOf, submitRatings } from "@/lib/store";
-import { Avatar } from "@/components/ui";
+import { Avatar, DemoTag } from "@/components/ui";
 
 type Verdict = { showedUp: boolean; stars: number };
 
@@ -24,6 +24,7 @@ function RateForm() {
   const id = useSearchParams().get("id") ?? "";
   const db = useDB();
   const router = useRouter();
+  const [sending, setSending] = useState(false);
   const [verdicts, setVerdicts] = useDraft<Record<string, Verdict>>(`rate-${id}`, {});
   if (!db) return null;
   const plan = planById(db, id);
@@ -34,9 +35,12 @@ function RateForm() {
   const ready = others.length > 0 && others.every((u) => !v(u.id).showedUp || v(u.id).stars > 0);
   const missing = others.filter((u) => v(u.id).showedUp && v(u.id).stars === 0).length;
 
-  function send() {
+  async function send() {
     const before = scoreOf(db!, db!.me!).score;
-    submitRatings(plan!.id, others.map((u) => ({ rateeId: u.id, showedUp: v(u.id).showedUp, stars: v(u.id).showedUp ? v(u.id).stars : null })));
+    setSending(true);
+    const ok = await submitRatings(plan!.id, others.map((u) => ({ rateeId: u.id, showedUp: v(u.id).showedUp, stars: v(u.id).showedUp ? v(u.id).stars : null })));
+    setSending(false);
+    if (!ok) return; // the draft stays, so nothing is lost
     clearDraft(`rate-${plan!.id}`);
     router.replace(`/me?before=${before}&plan=${plan!.id}`);
   }
@@ -51,7 +55,7 @@ function RateForm() {
       {others.length === 0 && <p className="muted">Nobody else joined this plan, so there is no one to rate.</p>}
       {others.map((u) => (
         <div key={u.id} className="card rate-row" data-testid={`rate-${u.id}`}>
-          <div className="person"><Avatar user={u} size={40} /><b className="grow">{u.name}</b>{u.id === plan.hostId ? <span className="muted small">host</span> : null}</div>
+          <div className="person"><Avatar user={u} size={40} /><b className="grow">{u.name}{u.demo && <DemoTag />}</b>{u.id === plan.hostId ? <span className="muted small">host</span> : null}</div>
           <div className="seg2">
             <button type="button" className={`came ${v(u.id).showedUp ? "on" : ""}`} onClick={() => set(u.id, { showedUp: true })}>✓ Came</button>
             <button type="button" className={`no ${!v(u.id).showedUp ? "on" : ""}`} onClick={() => set(u.id, { showedUp: false })} data-testid={`noshow-${u.id}`}>Didn&apos;t come</button>
@@ -63,7 +67,7 @@ function RateForm() {
       ))}
       <div className="sticky-bar">
         {!ready && missing > 0 && <div className="hint">Give stars to {missing} more {missing === 1 ? "person" : "people"}</div>}
-        <button className="btn" disabled={!ready} onClick={send} data-testid="send-ratings">Send</button>
+        <button className="btn" disabled={!ready || sending} onClick={send} data-testid="send-ratings">{sending ? "Sending…" : "Send"}</button>
       </div>
     </div>
   );

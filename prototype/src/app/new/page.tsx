@@ -1,7 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { createPlan, joinPlan, SEEDED_PEOPLE } from "@/lib/store";
+import { createPlan, demoPeople, joinPlan } from "@/lib/store";
+import { useDB } from "@/lib/useDB";
 import { setLeaveGuard } from "@/lib/guard";
 import { clearDraft, useDraft } from "@/lib/draft";
 import { showToast } from "@/lib/toast";
@@ -22,6 +23,7 @@ const SPOTS: Record<string, string[]> = {
 
 export default function NewPlan() {
   const router = useRouter();
+  const db = useDB();
   const [d, setD] = useDraft("new-plan", { title: "", category: "Walk" as Category, inMin: 60, place: "", area: "Poblenou", spots: 4 });
   const { title, category, inMin, place, area, spots } = d;
   const set = (patch: Partial<typeof d>) => setD((prev) => ({ ...prev, ...patch }));
@@ -43,8 +45,8 @@ export default function NewPlan() {
     setLeaveGuard(null);
     clearDraft("new-plan");
     const id = createPlan({ title, category, place, area, inMin, spots });
-    // Simulated: a couple of people nearby join within seconds (real users do this in HW3).
-    const others = SEEDED_PEOPLE.filter((p) => p !== "leo").slice(0, Math.min(2, spots - 1));
+    // Demo mode: a couple of demo people join within seconds, so a tester sees a plan fill up.
+    const others = (db ? demoPeople(db) : []).slice(0, Math.min(2, spots - 1));
     others.forEach((u, i) => setTimeout(() => joinPlan(id, u), 2500 + i * 3500));
     showToast("Plan posted. People nearby can join now.");
     router.replace(`/plan?id=${id}`);

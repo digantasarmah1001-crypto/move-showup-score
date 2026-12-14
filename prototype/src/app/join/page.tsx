@@ -2,12 +2,27 @@
 import { useRouter } from "next/navigation";
 import { clearDraft, useDraft } from "@/lib/draft";
 import { Icon } from "@/components/Icon";
-import { signUp } from "@/lib/store";
+import { me, REMOTE, signUp } from "@/lib/store";
+import { useDB } from "@/lib/useDB";
+import { SignIn } from "@/components/SignIn";
+import { useEffect, useState } from "react";
 
 const AREAS = ["Poblenou", "Barceloneta", "Gràcia", "El Born", "Eixample", "Sants"];
 
 export default function JoinPage() {
+  const db = useDB();
   const router = useRouter();
+  const done = !!(db && me(db));
+  useEffect(() => { if (done) router.replace("/"); }, [done, router]);
+  if (!db || done) return null;
+  // HW3: first sign in (Google or email), then fill in the profile.
+  if (REMOTE && !db.account) return <SignIn />;
+  return <Profile />;
+}
+
+function Profile() {
+  const router = useRouter();
+  const [saving, setSaving] = useState(false);
   const [d, setD] = useDraft("join", { name: "", area: "Poblenou", consent: false, idState: "none" as "none" | "checking" | "done" });
   const set = (patch: Partial<typeof d>) => setD((prev) => ({ ...prev, ...patch }));
   const { name, area, consent } = d;
@@ -58,8 +73,13 @@ export default function JoinPage() {
 
       <div className="sticky-bar">
         {!ready && <div className="hint">{name.trim().length < 2 ? "Add your first name" : "Verify your ID to continue"}</div>}
-        <button className="btn" disabled={!ready} data-testid="continue" onClick={() => { signUp(name, area, true); clearDraft("join"); router.replace("/"); }}>
-          Continue
+        <button className="btn" disabled={!ready || saving} data-testid="continue" onClick={async () => {
+          setSaving(true);
+          const ok = await signUp(name, area, true);
+          setSaving(false);
+          if (ok) { clearDraft("join"); router.replace("/"); }
+        }}>
+          {saving ? "Saving…" : "Continue"}
         </button>
       </div>
     </div>

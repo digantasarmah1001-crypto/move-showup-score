@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { useDB } from "@/lib/useDB";
-import { isCompletedFor, isNewMember, me, NEW_MEMBER_PLANS, NORTH_STAR_WINDOW_DAYS, scoreEvents, scoreOf, showUpCount } from "@/lib/store";
+import { REMOTE, resetAll, isCompletedFor, isNewMember, me, NEW_MEMBER_PLANS, NORTH_STAR_WINDOW_DAYS, scoreEvents, scoreOf, showUpCount } from "@/lib/store";
 import { showUpScore, TRUSTED_MIN } from "@/lib/score";
 import { Avatar, ScoreRing, TrustChip } from "@/components/ui";
 
@@ -74,6 +74,13 @@ function Profile() {
         </section>
       )}
       <Link href="/" className="btn ghost">Find another plan</Link>
+      {REMOTE && db.account && (
+        <div className="center-text small muted">
+          Signed in{db.account.email ? ` as ${db.account.email}` : ""}.{" "}
+          <button className="linkbtn" style={{ display: "inline", padding: 0 }} onClick={() => void resetAll()} data-testid="sign-out">Sign out</button>
+        </div>
+      )}
+      {user.admin && <Link href="/admin" className="btn ghost" data-testid="admin-link">Analytics funnel</Link>}
       <Link href="/tester" className="faint small center-text">Tester tools</Link>
     </div>
   );

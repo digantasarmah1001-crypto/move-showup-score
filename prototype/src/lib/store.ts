@@ -1,44 +1,91 @@
 // store.ts: every read and write the screens make goes through here.
-// HW2: data lives in the browser (localStorage) so each tester has their own copy.
-// HW3: swap the load/save functions for a database (e.g. Supabase/Postgres);
-// the actions and selectors below stay the same.
+// HW3: with Supabase configured (see remote.ts) the data lives in the shared database and every
+// action is saved there; the screen updates at once and is corrected if the save fails.
+// Without it, the HW2 browser-only mode is used (each tester has their own copy).
 import { showUpBreakdown, type ScoreEvent } from "./score";
-import { seedDB, PERSONAS, refreshDemoPlans } from "./seed";
+import { seedDB, refreshDemoPlans } from "./seed";
+import { fetchDB, GROUP_RATER, REMOTE, supabase, write } from "./remote";
+import { showToast } from "./toast";
 import type { Category, DB, Join, Plan, Rating, User } from "./types";
 
 const KEY = "move-proto-v2";
+const CLOCK_KEY = "move-clock"; // HW3: the demo clock stays on this device
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
+const REFRESH_MS = 20_000;      // pick up other people's joins and plans
 
 export const CHECKIN_OPENS_MIN = 30;   // check-in opens 30 min before the start
 export const CHECKIN_CLOSES_MIN = 180; // and closes 3 h after it
 export const LATE_CANCEL_MIN = 120;    // cancelling under 2 h before counts as a late cancel (half a show)
 export const NORTH_STAR_WINDOW_DAYS = 14;
+export { REMOTE };
 
 let db: DB | null = null;
 const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((l) => l());
 
-function load(): DB {
-  if (db) return db;
-  if (typeof window === "undefined") throw new Error("store used on the server");
+// ---------- loading ----------
+let started = false;
+let fetching: Promise<void> | null = null;
+const storedClock = () => Number(window.localStorage.getItem(CLOCK_KEY) ?? 0) || 0;
+
+// Re-reads the database. Several calls in a row share one request.
+export function refresh(): Promise<void> {
+  if (!REMOTE) return Promise.resolve();
+  fetching ??= fetchDB(db?.clockOffset ?? storedClock())
+    .then((next) => { db = next; notify(); })
+    .catch(() => {
+      if (!db) { db = { version: 3, me: null, users: [], plans: [], joins: [], ratings: [], events: [], clockOffset: 0, account: null }; notify(); }
+      showToast("Can't reach MOVE! right now. Check your connection.");
+    })
+    .finally(() => { fetching = null; });
+  return fetching;
+}
+
+function startRemote() {
+  if (started) return;
+  started = true;
+  void refresh();
+  supabase!.auth.onAuthStateChange((event) => { if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") void refresh(); });
+  setInterval(() => { if (document.visibilityState === "visible") void refresh(); }, REFRESH_MS);
+  window.addEventListener("focus", () => void refresh());
+}
+
+function loadLocal(): DB {
   try {
     const raw = window.localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as DB;
       if (parsed.version === 2) {
-        db = parsed;
-        if (refreshDemoPlans(db, Date.now() + db.clockOffset)) save();
-        return db;
+        if (refreshDemoPlans(parsed, Date.now() + parsed.clockOffset)) window.localStorage.setItem(KEY, JSON.stringify(parsed));
+        return parsed;
       }
     }
   } catch { /* corrupt data: start fresh */ }
-  db = seedDB(Date.now());
-  save();
+  const fresh = seedDB(Date.now());
+  window.localStorage.setItem(KEY, JSON.stringify(fresh));
+  return fresh;
+}
+
+// The current database; null while the first database read is still on its way.
+function current(): DB | null {
+  if (db) return db;
+  if (typeof window === "undefined") return null;
+  if (REMOTE) { startRemote(); return null; }
+  db = loadLocal();
   return db;
 }
 
+function load(): DB {
+  const d = current();
+  if (!d) throw new Error("data not loaded yet");
+  return d;
+}
+
 function save() {
-  if (db && typeof window !== "undefined") window.localStorage.setItem(KEY, JSON.stringify(db));
+  if (!db || typeof window === "undefined") return;
+  if (REMOTE) window.localStorage.setItem(CLOCK_KEY, String(db.clockOffset));
+  else window.localStorage.setItem(KEY, JSON.stringify(db));
 }
 
 function commit(mutate: (d: DB) => void) {
@@ -46,24 +93,42 @@ function commit(mutate: (d: DB) => void) {
   mutate(next);
   db = next;
   save();
-  listeners.forEach((l) => l());
+  notify();
+}
+
+// Saves to the database after the screen has already updated. On failure the screen is put back.
+function sync(label: string, ...steps: (() => Promise<unknown>)[]): Promise<boolean> {
+  if (!REMOTE) return Promise.resolve(true);
+  return (async () => {
+    try {
+      for (const step of steps) await step();
+      void refresh();
+      return true;
+    } catch (e) {
+      const full = e instanceof Error && /full/i.test(e.message);
+      showToast(full ? "Sorry, that plan just filled up." : `Couldn't save: ${label}. Check your connection and try again.`);
+      await refresh();
+      return false;
+    }
+  })();
 }
 
 export function subscribe(listener: () => void) {
   listeners.add(listener);
-  const onStorage = (e: StorageEvent) => { if (e.key === KEY) { db = null; listener(); } };
+  const onStorage = (e: StorageEvent) => { if (!REMOTE && e.key === KEY) { db = null; listener(); } };
   window.addEventListener("storage", onStorage);
   return () => { listeners.delete(listener); window.removeEventListener("storage", onStorage); };
 }
 
-export function getSnapshot(): DB { return load(); }
+export function getSnapshot(): DB | null { return current(); }
 
 // ---------- time ----------
 export function now(d: DB = load()) { return Date.now() + d.clockOffset; }
 
-// ---------- analytics (HW3: send to an analytics service instead) ----------
-export function track(name: string, props?: Record<string, string | number | boolean>) {
+// ---------- analytics: stored in the events table, counted on /admin ----------
+export function track(name: string, props: Record<string, string | number | boolean> = {}) {
   commit((d) => { d.events.push({ name, at: now(d), props }); });
+  if (REMOTE && db?.me) void write.event(name, props).catch(() => { /* analytics never blocks the user */ });
 }
 
 // ---------- selectors ----------
@@ -108,7 +173,9 @@ export function scoreEvents(d: DB, userId: string): ScoreEvent[] {
   const events: ScoreEvent[] = [...(user?.history ?? [])];
   const t = now(d);
   for (const plan of d.plans) {
-    const received = d.ratings.filter((r) => r.planId === plan.id && r.rateeId === userId);
+    const all = d.ratings.filter((r) => r.planId === plan.id && r.rateeId === userId);
+    const group = all.filter((r) => r.raterId === GROUP_RATER);
+    const received = group.length ? group : all;
     const join = d.joins.find((j) => j.planId === plan.id && j.userId === userId);
     const daysAgo = Math.max(0, (t - plan.startsAt) / DAY);
     if (received.length) {
@@ -159,17 +226,30 @@ export function northStar(d: DB) {
 }
 
 // ---------- actions ----------
+// Each action updates the screen at once, then saves to the database (HW3) in the background.
+
 export function signUp(name: string, area: string, verified: boolean) {
-  const id = "me";
-  commit((d) => {
-    d.users = d.users.filter((u) => u.id !== id);
-    d.users.push({ id, name: name.trim(), area, verified, hue: 70, history: [], isMe: true });
-    d.me = id;
-    d.events.push({ name: "signup", at: now(d), props: { area, verified } });
-  });
+  const uid = REMOTE ? null : "me";
+  return (async () => {
+    let id = uid;
+    if (REMOTE) {
+      const { data } = await supabase!.auth.getSession();
+      id = data.session?.user.id ?? null;
+      if (!id) { showToast("Please sign in first."); return false; }
+    }
+    const hue = Math.floor(Math.random() * 360);
+    commit((d) => {
+      d.users = d.users.filter((u) => u.id !== id);
+      d.users.push({ id: id!, name: name.trim(), area, verified, hue, history: [], isMe: true });
+      d.me = id;
+      d.events.push({ name: "signup", at: now(d), props: { area, verified } });
+    });
+    return sync("your profile", () => write.profile(id!, name.trim(), area, verified, hue), () => write.event("signup", { area, verified }));
+  })();
 }
 
 export function joinPlan(planId: string, userId?: string) {
+  let joined = false;
   commit((d) => {
     const uid = userId ?? d.me;
     const plan = planById(d, planId);
@@ -178,7 +258,12 @@ export function joinPlan(planId: string, userId?: string) {
     if (existing) { existing.status = "joined"; existing.joinedAt = now(d); delete existing.cancelledAt; }
     else d.joins.push({ planId, userId: uid, status: "joined", joinedAt: now(d) });
     if (!userId) d.events.push({ name: "join_plan", at: now(d), props: { planId } });
+    joined = true;
   });
+  if (!joined) return Promise.resolve(false);
+  const d = load();
+  if (userId) return sync("the demo join", () => write.demoJoin(planId, userId));
+  return sync("your join", () => write.join(planId, d.me!, now(d)), () => write.event("join_plan", { planId }));
 }
 
 // Undo a join within a few seconds of tapping it (toast "Undo"): no score effect.
@@ -187,43 +272,58 @@ export function undoJoin(planId: string) {
     d.joins = d.joins.filter((j) => !(j.planId === planId && j.userId === d.me && j.status === "joined"));
     d.events.push({ name: "undo_join", at: now(d), props: { planId } });
   });
+  return sync("the undo", () => write.undoJoin(planId, load().me!), () => write.event("undo_join", { planId }));
 }
 
 export function cancelPlan(planId: string) {
+  let late = false;
   commit((d) => {
     const j = d.joins.find((x) => x.planId === planId && x.userId === d.me);
     const plan = planById(d, planId);
     if (!j || !plan) return;
     j.status = "cancelled"; j.cancelledAt = now(d);
-    const late = plan.startsAt - now(d) < LATE_CANCEL_MIN * MIN;
+    late = plan.startsAt - now(d) < LATE_CANCEL_MIN * MIN;
     d.events.push({ name: "cancel_plan", at: now(d), props: { planId, late } });
   });
+  const d = load();
+  return sync("leaving the plan", () => write.cancel(planId, d.me!, now(d)), () => write.event("cancel_plan", { planId, late }));
 }
 
+const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `p-${Math.random().toString(36).slice(2, 10)}`);
+
 export function createPlan(input: { title: string; category: Category; place: string; area: string; inMin: number; spots: number }): string {
-  const id = `p-${Math.random().toString(36).slice(2, 8)}`;
+  const id = newId();
+  let plan: Plan | undefined;
   commit((d) => {
-    d.plans.push({ id, title: input.title.trim(), category: input.category, place: input.place.trim(), area: input.area,
-      startsAt: now(d) + input.inMin * MIN, spots: input.spots, hostId: d.me!, createdAt: now(d) });
+    plan = { id, title: input.title.trim(), category: input.category, place: input.place.trim(), area: input.area,
+      startsAt: now(d) + input.inMin * MIN, spots: input.spots, hostId: d.me!, createdAt: now(d) };
+    d.plans.push(plan);
     d.events.push({ name: "post_plan", at: now(d), props: { category: input.category, inMin: input.inMin } });
   });
+  void sync("your plan", () => write.plan(plan!), () => write.event("post_plan", { category: input.category, inMin: input.inMin }));
   return id;
 }
 
 export function checkIn(planId: string) {
+  let hosting = false;
   commit((d) => {
     const plan = planById(d, planId);
     if (!plan || !d.me) return;
-    if (plan.hostId === d.me) plan.hostCheckedInAt = now(d);
+    hosting = plan.hostId === d.me;
+    if (hosting) plan.hostCheckedInAt = now(d);
     else {
       const j = d.joins.find((x) => x.planId === planId && x.userId === d.me);
       if (j) { j.status = "checkedIn"; j.checkedInAt = now(d); }
     }
     d.events.push({ name: "check_in", at: now(d), props: { planId } });
   });
+  const d = load();
+  return sync("your check-in",
+    () => (hosting ? write.hostCheckIn(planId, now(d)) : write.checkIn(planId, d.me!, now(d))),
+    () => write.event("check_in", { planId }));
 }
 
-// Demo control for testers: move the app clock to just after a plan's start.
+// Demo control for testers: move the app clock (on this device only) to just after a plan's start.
 export function jumpToStart(planId: string) {
   commit((d) => {
     const plan = planById(d, planId);
@@ -240,32 +340,49 @@ function simulatedStars(raterId: string, planId: string) {
   return h % 3 === 0 ? 4 : 5;
 }
 
+// Resolves once saved, so the score screen shows the result from the database.
 export function submitRatings(planId: string, verdicts: { rateeId: string; showedUp: boolean; stars: number | null }[]) {
+  let mine: Rating[] = [];
   commit((d) => {
     const plan = planById(d, planId);
     if (!plan || !d.me) return;
     const t = now(d);
     d.ratings = d.ratings.filter((r) => !(r.planId === planId && r.raterId === d.me));
-    const mine: Rating[] = verdicts.map((v) => ({ planId, raterId: d.me!, rateeId: v.rateeId, showedUp: v.showedUp,
+    mine = verdicts.map((v) => ({ planId, raterId: d.me!, rateeId: v.rateeId, showedUp: v.showedUp,
       stars: v.showedUp ? v.stars : null, createdAt: t }));
     d.ratings.push(...mine);
-    // People you marked as there also rate you (simulated; real users do this in HW3).
-    for (const v of verdicts.filter((x) => x.showedUp)) {
+    // Demo people you marked as there rate you back (real people rate in their own time).
+    for (const v of verdicts.filter((x) => x.showedUp && userById(d, x.rateeId)?.demo)) {
       if (!d.ratings.some((r) => r.planId === planId && r.raterId === v.rateeId && r.rateeId === d.me))
         d.ratings.push({ planId, raterId: v.rateeId, rateeId: d.me!, showedUp: true, stars: simulatedStars(v.rateeId, planId), createdAt: t });
     }
     d.events.push({ name: "ratings_submitted", at: t, props: { planId, count: verdicts.length } });
     if (verdicts.some((v) => v.showedUp)) d.events.push({ name: "plan_completed", at: t, props: { planId } });
   });
+  const completed = verdicts.some((v) => v.showedUp);
+  return sync("your ratings",
+    () => write.ratings(mine),
+    () => write.demoRateBack(planId),
+    () => write.event("ratings_submitted", { planId, count: verdicts.length }),
+    ...(completed ? [() => write.event("plan_completed", { planId })] : []),
+    () => refresh());
 }
 
 export function resetClock() {
   commit((d) => { d.clockOffset = 0; });
 }
 
-export function resetAll() {
-  if (typeof window !== "undefined") window.localStorage.removeItem(KEY);
-  db = null; load(); listeners.forEach((l) => l());
+// Tester tools: browser-only mode deletes everything; with the database it signs out instead.
+export async function resetAll() {
+  if (REMOTE) {
+    window.localStorage.removeItem(CLOCK_KEY);
+    await supabase!.auth.signOut();
+    await refresh();
+    return;
+  }
+  window.localStorage.removeItem(KEY);
+  db = null; load(); notify();
 }
 
-export const SEEDED_PEOPLE = PERSONAS.map((p) => p.id);
+// Demo people who can fill up a plan you post (Leo is left out: he rarely shows up).
+export const demoPeople = (d: DB) => d.users.filter((u) => u.demo && u.name !== "Leo").map((u) => u.id);

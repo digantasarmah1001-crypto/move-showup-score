@@ -290,3 +290,7 @@ a.card.row-between { justify-content: flex-start; }
   .tabbar a:hover, .linkbtn:hover { color: var(--text); }
 }
 .stack > section > h2:first-child { margin-top: 8px; }
+.error-text { color: var(--danger); font-weight: 600; }
+.funnel { display: flex; flex-direction: column; gap: 14px; }
+.funnel-bar { height: 14px; border-radius: 6px; background: var(--surface-2); margin-top: 6px; overflow: hidden; }
+.funnel-bar > div { height: 100%; background: var(--coral); border-radius: 6px; }
