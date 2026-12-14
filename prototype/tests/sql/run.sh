@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Runs the migrations and the security-rule tests on a local Postgres (needs psql and a running server).
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+dropdb --if-exists movetest && createdb movetest
+for f in tests/sql/supabase-stub.sql supabase/migrations/0001_schema.sql supabase/migrations/0002_demo.sql; do psql -q -v ON_ERROR_STOP=1 -d movetest -f "$f" >/dev/null; done
+psql -q -v ON_ERROR_STOP=1 -d movetest -f tests/sql/rls.test.sql 2>&1 | grep -E "NOTICE:  ok" | sed 's/.*NOTICE:  /✓ /'

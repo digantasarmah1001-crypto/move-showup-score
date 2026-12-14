@@ -21,7 +21,6 @@ export default function JoinPage() {
 }
 
 function Profile() {
-  const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [d, setD] = useDraft("join", { name: "", area: "Poblenou", consent: false, idState: "none" as "none" | "checking" | "done" });
   const set = (patch: Partial<typeof d>) => setD((prev) => ({ ...prev, ...patch }));
@@ -75,9 +74,10 @@ function Profile() {
         {!ready && <div className="hint">{name.trim().length < 2 ? "Add your first name" : "Verify your ID to continue"}</div>}
         <button className="btn" disabled={!ready || saving} data-testid="continue" onClick={async () => {
           setSaving(true);
+          // The page moves on to Tonight by itself once the profile exists (see JoinPage).
           const ok = await signUp(name, area, true);
           setSaving(false);
-          if (ok) { clearDraft("join"); router.replace("/"); }
+          if (ok) clearDraft("join");
         }}>
           {saving ? "Saving…" : "Continue"}
         </button>

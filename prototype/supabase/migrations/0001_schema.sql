@@ -114,7 +114,7 @@ create policy "events: see your own" on public.events for select to authenticate
 -- Columns people may write (the rest, like is_admin and is_demo, only the team can set).
 revoke insert, update on public.profiles from anon, authenticated;
 grant insert (id, name, area, verified, hue) on public.profiles to authenticated;
-grant update (name, area, verified, hue) on public.profiles to authenticated;
+grant update (id, name, area, verified, hue) on public.profiles to authenticated; -- id: upserts send it; the policy keeps it your own
 revoke insert, update on public.plans from anon, authenticated;
 grant insert (id, host_id, title, category, place, area, starts_at, spots, image) on public.plans to authenticated;
 grant update (host_checked_in_at) on public.plans to authenticated;

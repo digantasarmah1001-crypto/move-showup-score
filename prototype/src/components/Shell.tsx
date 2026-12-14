@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useDB } from "@/lib/useDB";
+import { useDB, useSaving } from "@/lib/useDB";
 import { me, resetClock } from "@/lib/store";
 import { canLeave } from "@/lib/guard";
 import { hideToast, useToast } from "@/lib/toast";
@@ -36,6 +36,7 @@ function ToastHost() {
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const db = useDB();
+  const saving = useSaving();
   const raw = usePathname() || "/";
   const path = raw.length > 1 ? raw.replace(/\/$/, "") : raw; // static export adds a trailing slash
   const router = useRouter();
@@ -81,6 +82,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           {/* eslint-disable-next-line @next/next/no-img-element -- static export, tiny SVG */}
           <img src={`${process.env.NEXT_PUBLIC_BASE_PATH}/logo.svg`} alt="" width={28} height={28} /> MOVE!
         </Link>
+        {saving && <span className="saving small muted" data-saving role="status">Saving…</span>}
         {user && (
           <Link href="/me" className="me-chip" aria-label="My profile and show-up score">
             <Avatar user={user} size={32} />

@@ -294,3 +294,4 @@ a.card.row-between { justify-content: flex-start; }
 .funnel { display: flex; flex-direction: column; gap: 14px; }
 .funnel-bar { height: 14px; border-radius: 6px; background: var(--surface-2); margin-top: 6px; overflow: hidden; }
 .funnel-bar > div { height: 100%; background: var(--coral); border-radius: 6px; }
+.saving { margin-right: 4px; }

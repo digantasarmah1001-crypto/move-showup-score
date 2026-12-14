@@ -30,15 +30,18 @@ let fetching: Promise<void> | null = null;
 const storedClock = () => Number(window.localStorage.getItem(CLOCK_KEY) ?? 0) || 0;
 
 // Re-reads the database. Several calls in a row share one request.
+// A read that started before a save could miss it, so a call during a read queues one more read.
+let again = false;
 export function refresh(): Promise<void> {
   if (!REMOTE) return Promise.resolve();
-  fetching ??= fetchDB(db?.clockOffset ?? storedClock())
+  if (fetching) { again = true; return fetching; }
+  fetching = fetchDB(db?.clockOffset ?? storedClock())
     .then((next) => { db = next; notify(); })
     .catch(() => {
       if (!db) { db = { version: 3, me: null, users: [], plans: [], joins: [], ratings: [], events: [], clockOffset: 0, account: null }; notify(); }
       showToast("Can't reach MOVE! right now. Check your connection.");
     })
-    .finally(() => { fetching = null; });
+    .finally(() => { fetching = null; if (again) { again = false; void refresh(); } });
   return fetching;
 }
 
@@ -49,6 +52,8 @@ function startRemote() {
   supabase!.auth.onAuthStateChange((event) => { if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") void refresh(); });
   setInterval(() => { if (document.visibilityState === "visible") void refresh(); }, REFRESH_MS);
   window.addEventListener("focus", () => void refresh());
+  // Closing or reloading the page while a save is still on its way asks first.
+  window.addEventListener("beforeunload", (e) => { if (savesPending()) e.preventDefault(); });
 }
 
 function loadLocal(): DB {
@@ -97,20 +102,32 @@ function commit(mutate: (d: DB) => void) {
 }
 
 // Saves to the database after the screen has already updated. On failure the screen is put back.
+// Saves run one after another, so nothing is sent for a profile that isn't saved yet.
+let queue: Promise<unknown> = Promise.resolve();
+let pending = 0;
+export const savesPending = () => pending > 0;
 function sync(label: string, ...steps: (() => Promise<unknown>)[]): Promise<boolean> {
   if (!REMOTE) return Promise.resolve(true);
-  return (async () => {
+  pending++;
+  notify();
+  const run = queue.then(async () => {
     try {
       for (const step of steps) await step();
       void refresh();
       return true;
     } catch (e) {
+      console.warn(`MOVE! save failed (${label}):`, e);
       const full = e instanceof Error && /full/i.test(e.message);
       showToast(full ? "Sorry, that plan just filled up." : `Couldn't save: ${label}. Check your connection and try again.`);
       await refresh();
       return false;
+    } finally {
+      pending--;
+      notify();
     }
-  })();
+  });
+  queue = run;
+  return run;
 }
 
 export function subscribe(listener: () => void) {
@@ -128,7 +145,7 @@ export function now(d: DB = load()) { return Date.now() + d.clockOffset; }
 // ---------- analytics: stored in the events table, counted on /admin ----------
 export function track(name: string, props: Record<string, string | number | boolean> = {}) {
   commit((d) => { d.events.push({ name, at: now(d), props }); });
-  if (REMOTE && db?.me) void write.event(name, props).catch(() => { /* analytics never blocks the user */ });
+  if (REMOTE && db?.me) queue = queue.then(() => write.event(name, props)).catch(() => { /* analytics never blocks the user */ });
 }
 
 // ---------- selectors ----------
@@ -238,13 +255,18 @@ export function signUp(name: string, area: string, verified: boolean) {
       if (!id) { showToast("Please sign in first."); return false; }
     }
     const hue = Math.floor(Math.random() * 360);
+    // The profile is saved first: everything else a person does hangs off it.
+    if (REMOTE) {
+      try { await write.profile(id!, name.trim(), area, verified, hue); }
+      catch (e) { console.warn("MOVE! save failed (your profile):", e); showToast("Couldn't save your profile. Check your connection and try again."); return false; }
+    }
     commit((d) => {
       d.users = d.users.filter((u) => u.id !== id);
       d.users.push({ id: id!, name: name.trim(), area, verified, hue, history: [], isMe: true });
       d.me = id;
       d.events.push({ name: "signup", at: now(d), props: { area, verified } });
     });
-    return sync("your profile", () => write.profile(id!, name.trim(), area, verified, hue), () => write.event("signup", { area, verified }));
+    return sync("your profile", () => write.event("signup", { area, verified }));
   })();
 }
 
