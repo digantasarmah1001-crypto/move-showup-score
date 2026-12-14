@@ -78,3 +78,20 @@ export function seedDB(now: number): DB {
   }
   return { version: 2, me: null, users: seedUsers(), plans, joins, ratings: [], events: [], clockOffset: 0 };
 }
+
+// Demo plans get their times on the first visit. Hours later they would all be in the past and
+// Tonight would be empty, so any demo plan the user has no part in moves forward again once it has started.
+export function refreshDemoPlans(db: DB, now: number): boolean {
+  let changed = false;
+  for (const s of PLAN_SEEDS) {
+    const plan = db.plans.find((p) => p.id === s.id);
+    if (!plan || plan.startsAt > now - 15 * MIN) continue;
+    const involved = plan.hostId === db.me || db.joins.some((j) => j.planId === s.id && j.userId === db.me);
+    if (involved) continue;
+    plan.startsAt = now + s.inMin * MIN;
+    plan.createdAt = now - 30 * MIN;
+    plan.hostCheckedInAt = undefined;
+    changed = true;
+  }
+  return changed;
+}

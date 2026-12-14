@@ -3,7 +3,7 @@
 // HW3: swap the load/save functions for a database (e.g. Supabase/Postgres);
 // the actions and selectors below stay the same.
 import { showUpBreakdown, type ScoreEvent } from "./score";
-import { seedDB, PERSONAS } from "./seed";
+import { seedDB, PERSONAS, refreshDemoPlans } from "./seed";
 import type { Category, DB, Join, Plan, Rating, User } from "./types";
 
 const KEY = "move-proto-v2";
@@ -23,7 +23,14 @@ function load(): DB {
   if (typeof window === "undefined") throw new Error("store used on the server");
   try {
     const raw = window.localStorage.getItem(KEY);
-    if (raw) { const parsed = JSON.parse(raw) as DB; if (parsed.version === 2) { db = parsed; return db; } }
+    if (raw) {
+      const parsed = JSON.parse(raw) as DB;
+      if (parsed.version === 2) {
+        db = parsed;
+        if (refreshDemoPlans(db, Date.now() + db.clockOffset)) save();
+        return db;
+      }
+    }
   } catch { /* corrupt data: start fresh */ }
   db = seedDB(Date.now());
   save();
