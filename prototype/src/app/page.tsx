@@ -4,7 +4,9 @@ import { useState } from "react";
 import { useDB } from "@/lib/useDB";
 import { attendees, isAttending, me, myPlans, now } from "@/lib/store";
 import { Empty, PlanCard } from "@/components/ui";
-import { CATEGORY_ICON, clock, relative } from "@/lib/format";
+import { clock, relative } from "@/lib/format";
+import { photoSrc } from "@/lib/photos";
+import { Icon } from "@/components/Icon";
 import type { Category } from "@/lib/types";
 
 const FILTERS: ("All" | Category)[] = ["All", "Sport", "Drinks", "Walk", "Food"];
@@ -27,21 +29,22 @@ export default function Tonight() {
   return (
     <div className="stack">
       <div className="hero-panel">
-        <div className="sub">Hi {user.name} 👋</div>
         <h1>Tonight in Barcelona</h1>
-        <div className="sub">Plans starting in the next {WINDOW_H} hours, with people who show up.</div>
+        <div className="sub">Plans starting in the next {WINDOW_H} hours.</div>
         <div className="stats">
           <span>{soon.length} plans</span>
           <span>{new Set(soon.flatMap((p) => attendees(db, p).map((u) => u.id))).size} people going</span>
-          <span>📍 {user.area}</span>
+          <span className="with-ic"><Icon name="pin" /> {user.area}</span>
         </div>
       </div>
 
       {next && (
         <Link href={`/plan?id=${next.id}`} className="card ok row-between" data-testid="next-plan">
-          <span>
-            <span className="small muted">Your next plan</span><br />
-            <b>{CATEGORY_ICON[next.category]} {next.title}</b> · {clock(next.startsAt)} ({relative(next.startsAt, t)})
+          {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
+          <img src={photoSrc(next)} alt="" className="thumb" />
+          <span className="grow">
+            <b>Next up: {next.title}</b><br />
+            <span className="small muted">{clock(next.startsAt)}, {relative(next.startsAt, t)}</span>
           </span>
           <span aria-hidden style={{ fontSize: 22 }}>›</span>
         </Link>
@@ -60,11 +63,11 @@ export default function Tonight() {
             {filter !== "All" && soon.length > 0
               ? <button className="linkbtn" onClick={() => setFilter("All")}>Show all {soon.length} plans starting soon</button>
               : later.length > 0 ? <span>{later.length} later tonight. </span> : null}
-            <Link href="/new" style={{ color: "var(--coral-text)", fontWeight: 800 }}>Or post one →</Link>
+            <Link href="/new" style={{ color: "var(--coral-text)", fontWeight: 800 }}>Post one yourself</Link>
           </Empty>
         )}
       </section>
-      <p className="faint small center-text">Everyone is ID-verified · photos: <Link href="/credits" style={{ textDecoration: "underline" }}>credits</Link></p>
+      <p className="faint small center-text"><Link href="/credits" style={{ textDecoration: "underline" }}>Photo credits</Link></p>
     </div>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense } from "react";
+import { clearDraft, useDraft } from "@/lib/draft";
+import { Icon } from "@/components/Icon";
 import { useDB } from "@/lib/useDB";
 import { attendees, planById, scoreOf, submitRatings } from "@/lib/store";
 import { Avatar } from "@/components/ui";
@@ -22,7 +24,7 @@ function RateForm() {
   const id = useSearchParams().get("id") ?? "";
   const db = useDB();
   const router = useRouter();
-  const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({});
+  const [verdicts, setVerdicts] = useDraft<Record<string, Verdict>>(`rate-${id}`, {});
   if (!db) return null;
   const plan = planById(db, id);
   if (!plan || !db.me) return <p>Plan not found.</p>;
@@ -35,6 +37,7 @@ function RateForm() {
   function send() {
     const before = scoreOf(db!, db!.me!).score;
     submitRatings(plan!.id, others.map((u) => ({ rateeId: u.id, showedUp: v(u.id).showedUp, stars: v(u.id).showedUp ? v(u.id).stars : null })));
+    clearDraft(`rate-${plan!.id}`);
     router.replace(`/me?before=${before}&plan=${plan!.id}`);
   }
 
@@ -42,9 +45,9 @@ function RateForm() {
     <div className="stack">
       <div>
         <h1>How was it?</h1>
-        <p className="muted">{plan.title}. Tell us who came, and how it went.</p>
+        <p className="muted">{plan.title}. Tell us who came and how it went.</p>
       </div>
-      <div className="card soft small">🔒 Your ratings stay hidden until the others rate you too, so everyone can be honest.</div>
+      <div className="card soft small with-ic"><Icon name="lock" /> <span>Your ratings stay hidden until the others rate you too, so everyone can be honest.</span></div>
       {others.length === 0 && <p className="muted">Nobody else joined this plan, so there is no one to rate.</p>}
       {others.map((u) => (
         <div key={u.id} className="card rate-row" data-testid={`rate-${u.id}`}>

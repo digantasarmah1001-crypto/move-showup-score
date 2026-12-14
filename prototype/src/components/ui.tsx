@@ -5,12 +5,13 @@ import type { DB, Plan, User } from "@/lib/types";
 import {
   attendees, isAttending, isNewMember, joinPlan, now, scoreOf, showUpCount, spotsLeft, undoJoin, userById,
 } from "@/lib/store";
-import { CATEGORY_ICON, clock, relative } from "@/lib/format";
+import { clock, relative } from "@/lib/format";
+import { Icon } from "./Icon";
 import { showToast } from "@/lib/toast";
 import { photoSrc } from "@/lib/photos";
 
 // Warm, distinct avatar colours (initials stay white: all pass 4.5:1).
-const AVATAR_BG = ["#B4452B", "#0F766E", "#7C3AED", "#B45309", "#1D4ED8", "#BE185D", "#4D7C0F"];
+const AVATAR_BG = ["#B4452B", "#0F766E", "#6D4C3D", "#B45309", "#1D4ED8", "#BE185D", "#4D7C0F"];
 const avatarColor = (u: User) => (u.isMe ? "#1F1A17" : AVATAR_BG[Math.abs(u.hue) % AVATAR_BG.length]);
 
 export function Avatar({ user, size = 36, badge = true }: { user: User; size?: number; badge?: boolean }) {
@@ -75,15 +76,14 @@ export function PlanCard({ db, plan }: { db: DB; plan: Plan }) {
           {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
           <img src={photoSrc(plan)} alt="" className="photo" loading="lazy" />
         </ViewTransition>
-        <span className="shade" />
-        <span className="chip left">⏱ {relative(plan.startsAt, now(db))} · {clock(plan.startsAt)}</span>
+                <span className="chip left"><Icon name="clock" /> {relative(plan.startsAt, now(db))} · {clock(plan.startsAt)}</span>
         <span className="chip right">{left === 0 ? "Full" : `${left} spot${left > 1 ? "s" : ""} left`}</span>
-        <span className="cat-badge" aria-hidden>{CATEGORY_ICON[plan.category]} {plan.category}</span>
+        <span className="cat-badge" aria-hidden>{plan.category}</span>
       </div>
       <div className="body">
         <div className="grow">
           <div className="title">{plan.title}</div>
-          <div className="meta">📍 {plan.area} · {plan.place}</div>
+          <div className="meta">{plan.area}, {plan.place}</div>
           <div className="who">
             <AvatarStack users={people} />
             <span>{hosting ? "You're hosting" : <><b style={{ color: "var(--text)" }}>{host.name}</b> · {c.total ? `showed up ${c.shows}/${c.total}` : "new host"}</>}</span>

@@ -35,7 +35,7 @@ export default function Tester() {
       <button className="btn ghost danger" data-testid="reset" onClick={() => { if (confirm("Delete everything and start a fresh test?")) resetAll(); }}>
         Reset for the next tester
       </button>
-      <Link href="/" className="muted small center-text">← Back to the app</Link>
+      <Link href="/" className="muted small center-text">Back to the app</Link>
     </div>
   );
 }

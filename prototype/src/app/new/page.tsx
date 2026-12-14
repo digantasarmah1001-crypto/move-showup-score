@@ -1,8 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { createPlan, joinPlan, SEEDED_PEOPLE } from "@/lib/store";
 import { setLeaveGuard } from "@/lib/guard";
+import { clearDraft, useDraft } from "@/lib/draft";
 import { showToast } from "@/lib/toast";
 import type { Category } from "@/lib/types";
 
@@ -21,28 +22,31 @@ const SPOTS: Record<string, string[]> = {
 
 export default function NewPlan() {
   const router = useRouter();
-  const [title, setTitle] = useState("");
-  const [category, setCategory] = useState<Category>("Walk");
-  const [inMin, setInMin] = useState(60);
-  const [place, setPlace] = useState("");
-  const [area, setArea] = useState("Poblenou");
-  const [spots, setSpots] = useState(4);
+  const [d, setD] = useDraft("new-plan", { title: "", category: "Walk" as Category, inMin: 60, place: "", area: "Poblenou", spots: 4 });
+  const { title, category, inMin, place, area, spots } = d;
+  const set = (patch: Partial<typeof d>) => setD((prev) => ({ ...prev, ...patch }));
+  const setTitle = (v: string) => set({ title: v });
+  const setCategory = (v: Category) => set({ category: v });
+  const setInMin = (v: number) => set({ inMin: v });
+  const setPlace = (v: string) => set({ place: v });
+  const setSpots = (v: number) => set({ spots: v });
   const ok = title.trim().length >= 3 && place.trim().length >= 3;
   const dirty = title.trim().length > 0 || place.trim().length > 0;
 
   // "Discard draft?" before the back button throws the plan away.
   useEffect(() => {
-    setLeaveGuard(dirty ? () => confirm("Discard this plan? What you typed will be lost.") : null);
+    setLeaveGuard(dirty ? () => (confirm("Discard this plan? What you typed will be lost.") && (clearDraft("new-plan"), true)) : null);
     return () => setLeaveGuard(null);
   }, [dirty]);
 
   function publish() {
     setLeaveGuard(null);
+    clearDraft("new-plan");
     const id = createPlan({ title, category, place, area, inMin, spots });
     // Simulated: a couple of people nearby join within seconds (real users do this in HW3).
     const others = SEEDED_PEOPLE.filter((p) => p !== "leo").slice(0, Math.min(2, spots - 1));
     others.forEach((u, i) => setTimeout(() => joinPlan(id, u), 2500 + i * 3500));
-    showToast("Plan posted: people nearby can join now");
+    showToast("Plan posted. People nearby can join now.");
     router.replace(`/plan?id=${id}`);
   }
 
@@ -65,13 +69,13 @@ export default function NewPlan() {
         ))}</div>
       </div>
       <label className="field"><span>Neighbourhood</span>
-        <select value={area} onChange={(e) => { setArea(e.target.value); setPlace(""); }}>{AREAS.map((a) => <option key={a}>{a}</option>)}</select>
+        <select value={area} onChange={(e) => set({ area: e.target.value, place: "" })}>{AREAS.map((a) => <option key={a}>{a}</option>)}</select>
       </label>
       <div className="field"><span>Meeting spot (public places are safest)</span>
         <div className="chips wrap">{SPOTS[area].map((s) => (
           <button key={s} type="button" className={`pill ${place === s ? "on" : ""}`} onClick={() => setPlace(s)} data-testid="spot-suggestion">{s}</button>
         ))}</div>
-        <input value={place} onChange={(e) => setPlace(e.target.value)} placeholder="…or type another spot" data-testid="place" />
+        <input value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Or type another spot" data-testid="place" />
       </div>
       <label className="field"><span>How many people, including you: <b style={{ color: "var(--text)" }}>{spots}</b></span>
         <input type="range" min={2} max={10} value={spots} onChange={(e) => setSpots(+e.target.value)} />

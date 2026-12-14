@@ -8,7 +8,8 @@ import {
   joinPlan, jumpToStart, LATE_CANCEL_MIN, myJoin, myRatingsFor, now, planById, scoreOf, showUpCount, spotsLeft, track, userById,
 } from "@/lib/store";
 import { Avatar, ScoreRing, TrustChip, scoreForDisplay } from "@/components/ui";
-import { CATEGORY_ICON, clock, relative } from "@/lib/format";
+import { clock, relative } from "@/lib/format";
+import { Icon } from "@/components/Icon";
 import { showToast } from "@/lib/toast";
 import { photoCredit, photoSrc } from "@/lib/photos";
 
@@ -53,7 +54,7 @@ function PlanDetail() {
     const text = `I'm going to ${plan!.title} at ${clock(plan!.startsAt)} (${plan!.place}). Plan on MOVE!: ${url}`;
     track("share_plan", { planId: plan!.id });
     if (navigator.share) { try { await navigator.share({ title: "My MOVE! plan", text, url }); } catch { /* cancelled */ } }
-    else { await navigator.clipboard?.writeText(text); showToast("Plan details copied: send them to a friend"); }
+    else { await navigator.clipboard?.writeText(text); showToast("Plan details copied. Send them to a friend."); }
   }
 
   // ---- the one main action, pinned to the bottom ----
@@ -65,12 +66,12 @@ function PlanDetail() {
       <button className="btn" disabled={left === 0} data-testid="join" onClick={doJoin}>{left === 0 ? "Plan is full" : "Join plan"}</button>
     </>
   );
-  else if (checked && !rated) bar = <Link href={`/rate?id=${plan.id}`} className="btn" data-testid="go-rate">⭐ Rate the group</Link>;
-  else if (!checked && ci === "open") bar = <button className="btn trust" data-testid="checkin" onClick={() => checkIn(plan.id)}>📍 I&apos;m here: check in</button>;
+  else if (checked && !rated) bar = <Link href={`/rate?id=${plan.id}`} className="btn" data-testid="go-rate">Rate the group</Link>;
+  else if (!checked && ci === "open") bar = <button className="btn trust" data-testid="checkin" onClick={() => checkIn(plan.id)}><Icon name="pin" /> I&apos;m here, check in</button>;
   else if (!checked && ci === "early") bar = (
     <>
       <div className="hint">{iAmHost ? "You're hosting ✓" : "You're in ✓"} · reminder 1 h before</div>
-      <button className="btn" disabled>📍 Check-in opens at {clock(plan.startsAt - CHECKIN_OPENS_MIN * 60_000)}</button>
+      <button className="btn" disabled>Check-in opens at {clock(plan.startsAt - CHECKIN_OPENS_MIN * 60_000)}</button>
     </>
   );
   else bar = <button className="btn" disabled>Check-in closed</button>;
@@ -82,20 +83,19 @@ function PlanDetail() {
           {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
           <img src={photoSrc(plan)} alt="" className="photo" />
         </ViewTransition>
-        <span className="shade" />
-        <span className="chip">⏱ {relative(plan.startsAt, t)} · {clock(plan.startsAt)}</span>
-        <span className="cat-badge" aria-hidden>{CATEGORY_ICON[plan.category]} {plan.category}</span>
-        {photoCredit(plan) && <Link href="/credits" className="credit">📷 {photoCredit(plan).author} · {photoCredit(plan).license}</Link>}
+        <span className="chip"><Icon name="clock" /> {relative(plan.startsAt, t)} · {clock(plan.startsAt)}</span>
+        <span className="cat-badge" aria-hidden>{plan.category}</span>
+        {photoCredit(plan) && <Link href="/credits" className="credit">Photo: {photoCredit(plan).author} · {photoCredit(plan).license}</Link>}
       </div>
       <div>
         <h1>{plan.title}</h1>
-        <p className="muted">📍 {plan.place}, {plan.area}</p>
+        <p className="muted with-ic"><Icon name="pin" /> {plan.place}, {plan.area}</p>
       </div>
 
       {justJoined && attending && !completed && (
         <div className="card ok celebrate" data-testid="joined">
-          <div className="burst">🎉</div>
-          <b>You&apos;re in!</b>
+          <div className="burst"><Icon name="check" size={40} /></div>
+          <b>You&apos;re in</b>
           <p className="small muted">We&apos;ll remind you 1 h before. See you at {clock(plan.startsAt)}.</p>
         </div>
       )}
@@ -107,8 +107,8 @@ function PlanDetail() {
       <div className="card host">
         <Avatar user={host} size={52} />
         <div className="grow">
-          <div className="small muted">{iAmHost ? "Hosted by you" : "Host"} · <span className="verified">✓ ID verified</span></div>
-          <div style={{ fontWeight: 800, fontSize: 17 }}>{host.name} <TrustChip db={db} userId={host.id} /></div>
+          <div style={{ fontWeight: 800, fontSize: 17 }}>{iAmHost ? "Hosted by you" : `Hosted by ${host.name}`} <TrustChip db={db} userId={host.id} /></div>
+          <div className="small"><span className="verified">✓ ID verified</span></div>
           <div className="small muted">
             {hc.total === 0 ? "New member: no plans yet" : <>Showed up <b style={{ color: "var(--text)" }}>{hc.shows} of {hc.total}</b> plans · rated {hostScore.bayes.toFixed(1)} ★</>}
           </div>
@@ -131,14 +131,14 @@ function PlanDetail() {
       </section>
 
       <div className="grid2">
-        <button className="btn ghost sm" onClick={share} data-testid="share">🔗 Share with a friend</button>
-        <button className="btn ghost sm" onClick={() => { track("report", { planId: plan.id }); showToast("Thanks. Our team will look at this (demo)"); }}>⚑ Report</button>
+        <button className="btn ghost sm" onClick={share} data-testid="share"><Icon name="share" /> Share</button>
+        <button className="btn ghost sm" onClick={() => { track("report", { planId: plan.id }); showToast("Reported. We'll review it (demo)."); }}><Icon name="flag" /> Report</button>
       </div>
 
       {attending && !checked && ci === "early" && (
         <div className="demo">
           <span className="tag">demo</span> Testing now? Skip ahead to the plan&apos;s start:
-          <button className="btn ghost sm" style={{ marginTop: 8 }} data-testid="jump" onClick={() => jumpToStart(plan.id)}>⏩ Jump to start time</button>
+          <button className="btn ghost sm" style={{ marginTop: 8 }} data-testid="jump" onClick={() => jumpToStart(plan.id)}><Icon name="forward" /> Jump to start time</button>
         </div>
       )}
       {!iAmHost && join?.status === "joined" && ci !== "closed" && !checked && (

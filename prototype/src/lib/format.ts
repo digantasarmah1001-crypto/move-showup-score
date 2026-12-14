@@ -13,4 +13,3 @@ export function relative(target: number, now: number) {
   return `started ${fmt(-diff)} ago`;
 }
 
-export const CATEGORY_ICON: Record<string, string> = { Sport: "🏓", Drinks: "🍷", Walk: "🌅", Food: "🥘", Culture: "🎨" };
