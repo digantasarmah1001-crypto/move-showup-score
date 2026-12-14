@@ -1,0 +1,144 @@
+// Live test (HW3): two real accounts against the Supabase database.
+// Usage: node tests/e2e-live.mjs https://your-app.vercel.app/
+// Leaves two test accounts behind (emails move.test.*); the team deletes them in Supabase afterwards.
+import { createRequire } from "node:module";
+const { chromium, devices } = createRequire(import.meta.url)("playwright");
+
+const BASE = process.argv[2] ?? "http://localhost:3100/";
+const PADEL = "00000000-0000-4000-8000-0000000000a3";
+const stamp = Date.now().toString(36);
+const accounts = [`move.test.${stamp}.a@example.com`, `move.test.${stamp}.b@example.com`];
+const PASSWORD = `Test-${stamp}-pass`;
+// Waits until the app has nothing left to save (the screen updates before the database does).
+const settled = (page) => page.waitForFunction(() => !document.querySelector("[data-saving]"), null, { timeout: 15000 }).then(() => page.waitForTimeout(400));
+const ok = (cond, msg) => { console.log(cond ? "✓" : "✗", msg); if (!cond) process.exitCode = 1; };
+
+const browser = await chromium.launch();
+const errors = [];
+async function newPhone() {
+  const ctx = await browser.newContext({ ...devices["iPhone 13"] });
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (/save failed/.test(m.text())) errors.push(m.text()); });
+  page.on("response", async (r) => { if (/supabase\.co/.test(r.url()) && r.status() >= 400) console.log("  HTTP", r.status(), r.request().method(), r.url().split("?")[0].split("/").slice(-1)[0], (await r.text().catch(() => "")).slice(0, 160)); });
+  return { ctx, page, t: (id) => page.getByTestId(id) };
+}
+async function signUp({ page, t }, email, name) {
+  await page.goto(BASE);
+  await t("get-started").click();
+  await t("email").fill(email);
+  await t("password").fill(PASSWORD);
+  await t("email-submit").click();
+  await t("name").waitFor({ timeout: 15000 });
+  await t("name").fill(name);
+  await t("consent").check();
+  await t("verify").click();
+  await t("verified").waitFor();
+  await t("continue").click();
+  await t(`plan-${PADEL}`).waitFor({ timeout: 15000 });
+  await settled(page);
+}
+
+// ---- person A: sign up, join, check in, rate ----
+const A = await newPhone();
+await signUp(A, accounts[0], "Alex");
+ok(true, "A signed up with email and password and sees the demo plans from the database");
+await A.t(`plan-${PADEL}`).click();
+await A.t("join").click();
+await A.t("joined").waitFor();
+ok(true, "task 1: A joined Padel 2 v 2");
+await settled(A.page);
+await A.page.reload();
+await A.t("joined").waitFor({ timeout: 15000 });
+ok(true, "the join is saved in the database (still there after a reload)");
+
+// ---- person B: separate account sees A going, but not A's own plans ----
+const B = await newPhone();
+await signUp(B, accounts[1], "Bea");
+await B.page.goto(BASE + `plan/?id=${PADEL}`);
+await B.page.getByText("Alex").first().waitFor({ timeout: 15000 });
+ok(true, "B sees Alex in Padel's 'Who's going' (shared data)");
+await B.t("tab-plans").click().catch(async () => { await B.page.goto(BASE + "plans/"); });
+await B.page.goto(BASE + "plans/");
+await B.page.waitForTimeout(1500);
+ok(await B.page.locator('[data-testid^="myplan-"]').count() === 0, "B's My plans is empty: each person sees their own plans");
+
+// ---- maps: Tonight's map shows the plans as pins; a plan shows where to meet ----
+await B.page.goto(BASE);
+await B.t("view-map").click();
+await B.page.locator(".map-pin span").first().waitFor({ timeout: 15000 });
+if (process.env.SHOTS) { await B.page.waitForTimeout(1500); await B.page.screenshot({ path: `${process.env.SHOTS}/map.png` }); }
+ok(await B.page.locator(".map-pin span").count() >= 4, `Tonight's map shows ${await B.page.locator(".map-pin span").count()} plans as pins`);
+await B.page.goto(BASE + `plan/?id=${PADEL}`);
+const dir = await B.t("directions").getAttribute("href");
+if (process.env.SHOTS) { await B.t("directions").scrollIntoViewIfNeeded(); await B.page.waitForTimeout(1500); await B.page.screenshot({ path: `${process.env.SHOTS}/plan-map.png` }); }
+ok(/destination=41\.\d+,2\.\d+/.test(dir ?? ""), "plan page has a map and walking directions to the meeting spot");
+
+// ---- group chat: B joins Padel too, then A and B message each other live ----
+await B.t("join").click();
+await B.t("open-chat").waitFor({ timeout: 15000 });
+await settled(B.page);
+await B.t("open-chat").click();
+await B.t("chat-input").waitFor();
+await A.page.goto(BASE + `chat/?id=${PADEL}`);
+await A.t("chat-input").waitFor({ timeout: 15000 });
+await A.page.waitForTimeout(2500); // let A's live connection open
+await B.t("chat-input").fill("Hi! I'll be at court 3 by the bar");
+await B.t("chat-send").click();
+await A.page.getByText("I'll be at court 3 by the bar").waitFor({ timeout: 15000 });
+ok(true, "chat: A sees B's message arrive live, without reloading");
+await A.t("chat-input").fill("Perfect, see you there");
+await A.t("chat-send").click();
+await B.page.getByText("Perfect, see you there").waitFor({ timeout: 15000 });
+ok(true, "chat: B sees A's reply live");
+await B.page.reload();
+await B.page.getByText("Perfect, see you there").waitFor({ timeout: 15000 });
+ok(await B.t("chat-message").count() === 2, "chat history is saved (2 messages after a reload)");
+if (process.env.SHOTS) { await B.page.waitForTimeout(800); await B.page.screenshot({ path: `${process.env.SHOTS}/chat.png` }); }
+
+// ---- task 2: B posts a plan, demo people join it ----
+await B.page.goto(BASE);
+await B.t("post-cta").click();
+await B.t("title").fill("Live test walk");
+await B.t("starts-60").click();
+await B.t("spot-suggestion").first().click();
+await B.t("publish").click();
+await B.page.getByText("You're hosting ✓").first().waitFor({ timeout: 15000 });
+await B.page.waitForTimeout(8000);
+await settled(B.page);
+await B.page.reload();
+await B.page.waitForTimeout(2500);
+const going = await B.page.locator(".people .person").filter({ has: B.page.locator(".grow b") }).count();
+ok(going >= 2, `task 2: B posted a plan, saved in the database, ${going} people going after demo joins`);
+
+// ---- task 3: A checks in and rates ----
+await A.page.goto(BASE + `plan/?id=${PADEL}`);
+await A.t("jump").click();
+await A.t("checkin").click();
+await A.t("go-rate").click();
+await A.t("send-ratings").waitFor();
+for (const s of await A.page.locator('[data-testid^="star-"][data-testid$="-5"]').all()) await s.click();
+await A.t("send-ratings").click();
+await A.t("my-score").waitFor({ timeout: 20000 });
+await A.page.waitForTimeout(2500);
+const delta = await A.t("delta").textContent().catch(() => "");
+ok(/was 65/.test(delta ?? ""), `task 3: A rated the group, score ${delta}`);
+await A.page.reload();
+await A.t("my-score").waitFor({ timeout: 15000 });
+await A.page.waitForTimeout(2000);
+ok((await A.t("completed-count").textContent()) === "1", "the completed plan is saved (1 after a reload)");
+
+// ---- sign out and back in ----
+await A.t("sign-out").click();
+await A.page.waitForURL(/welcome/, { timeout: 15000 });
+await A.page.goto(BASE + "join/");
+await A.page.getByText("Already have an account? Sign in").click();
+await A.t("email").fill(accounts[0]);
+await A.t("password").fill(PASSWORD);
+await A.t("email-submit").click();
+await A.page.getByText("Tonight in Barcelona").waitFor({ timeout: 15000 });
+ok(true, "A signed out and back in and lands on Tonight");
+
+ok(errors.length === 0, `no page errors ${errors.length ? JSON.stringify(errors) : ""}`);
+console.log("TEST_ACCOUNTS", accounts.join(" "));
+await browser.close();

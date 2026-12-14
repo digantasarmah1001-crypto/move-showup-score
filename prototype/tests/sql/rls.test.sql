@@ -1,0 +1,70 @@
+\set ON_ERROR_STOP 1
+\set A '11111111-1111-4111-8111-111111111111'
+\set B '22222222-2222-4222-8222-222222222222'
+\set MARTA '00000000-0000-4000-8000-000000000001'
+\set PADEL '00000000-0000-4000-8000-0000000000a3'
+\set PING '00000000-0000-4000-8000-0000000000a1'
+create or replace function pg_temp.expect_fail(sql text, label text) returns void language plpgsql as $$
+begin execute sql; raise exception 'SHOULD HAVE FAILED: %', label;
+exception when others then if sqlerrm like 'SHOULD HAVE FAILED%' then raise; end if; raise notice 'ok (blocked): % -> %', label, sqlerrm; end $$;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'A', false);
+insert into profiles (id, name, area, verified) values (:'A', 'Alex', 'Poblenou', true);
+select pg_temp.expect_fail($$insert into profiles (id, name, area) values ('33333333-3333-4333-8333-333333333333', 'Fake', 'Sants')$$, 'create someone else''s profile');
+select pg_temp.expect_fail($$update profiles set is_admin = true where id = auth.uid()$$, 'make yourself admin');
+select pg_temp.expect_fail($$insert into joins (plan_id, user_id) values ('00000000-0000-4000-8000-0000000000a3', '00000000-0000-4000-8000-000000000002')$$, 'join as someone else');
+select pg_temp.expect_fail($$select admin_funnel()$$, 'non-admin opens the funnel');
+insert into joins (plan_id, user_id) values (:'PADEL', :'A');
+insert into events (name) values ('signup'), ('join_plan');
+-- B signs up and also joins padel: it is now full (host Marta + Ana + A + B = 4)
+select set_config('request.jwt.claim.sub', :'B', false);
+insert into profiles (id, name, area, verified) values (:'B', 'Bea', 'Gràcia', true);
+insert into joins (plan_id, user_id) values (:'PADEL', :'B');
+select pg_temp.expect_fail($$update joins set status = 'joined' where false; insert into joins (plan_id, user_id) select '00000000-0000-4000-8000-0000000000a3', '00000000-0000-4000-8000-000000000004'$$, 'overfill a plan');
+do $$ begin if (select count(*) from events) <> 0 then raise exception 'B can see A''s events'; end if; raise notice 'ok: B cannot see A''s events'; end $$;
+-- A checks in, rates Marta (came, 5) and B (came, 4); demo people rate back
+select set_config('request.jwt.claim.sub', :'A', false);
+update joins set status = 'checkedIn', checked_in_at = now() where plan_id = :'PADEL' and user_id = auth.uid();
+insert into ratings (plan_id, rater_id, ratee_id, showed_up, stars) values (:'PADEL', :'A', :'MARTA', true, 5), (:'PADEL', :'A', :'B', true, 4);
+select pg_temp.expect_fail($$insert into ratings (plan_id, rater_id, ratee_id, showed_up, stars) values ('00000000-0000-4000-8000-0000000000a1', auth.uid(), '00000000-0000-4000-8000-000000000001', true, 5)$$, 'rate a plan you were not part of');
+select demo_rate_back(:'PADEL') as demo_ratings_back;
+do $$ begin
+  if (select count(*) from score_rows() where user_id = auth.uid()) <> 1 then raise exception 'A should see their rating from Marta'; end if;
+  raise notice 'ok: A sees their own score row after rating';
+  if exists (select 1 from score_rows() where user_id = '22222222-2222-4222-8222-222222222222') then raise exception 'B rated nothing yet, so their row must stay hidden'; end if;
+  raise notice 'ok: B''s ratings stay hidden until B rates too';
+  if (select count(*) from ratings) <> 2 then raise exception 'A should only read the ratings A gave'; end if;
+  raise notice 'ok: A reads only the ratings A gave';
+end $$;
+-- demo plans: push padel into the past; it has real people so it stays, ping-pong moves
+reset role;
+update plans set starts_at = now() - interval '5 hours';
+update profiles set is_admin = true where id = :'A';
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'A', false);
+select refresh_demo_plans() as demo_plans_moved;
+do $$ begin
+  if (select starts_at from plans where id = '00000000-0000-4000-8000-0000000000a3') > now() then raise exception 'padel has real people and must keep its time'; end if;
+  if (select starts_at from plans where id = '00000000-0000-4000-8000-0000000000a1') < now() then raise exception 'ping-pong should restart later'; end if;
+  raise notice 'ok: demo plans restart, plans with real people keep their time';
+end $$;
+select * from admin_funnel();
+select * from admin_north_stars();
+
+-- ---------- chat: members only ----------
+reset role;
+update plans set starts_at = now() + interval '1 hour' where id = :'PING';
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'A', false);
+insert into joins (plan_id, user_id) values (:'PING', :'A');
+insert into messages (plan_id, body) values (:'PING', 'See you at the tables!');
+select pg_temp.expect_fail($$insert into messages (plan_id, user_id, body) values ('00000000-0000-4000-8000-0000000000a1', '22222222-2222-4222-8222-222222222222', 'pretending to be B')$$, 'post as someone else');
+select pg_temp.expect_fail($$insert into messages (plan_id, body) values ('00000000-0000-4000-8000-0000000000a1', '   ')$$, 'post an empty message');
+select set_config('request.jwt.claim.sub', :'B', false);
+do $$ begin if (select count(*) from messages) <> 0 then raise exception 'B is not in ping-pong but can read its chat'; end if; raise notice 'ok: people outside a plan cannot read its chat'; end $$;
+select pg_temp.expect_fail($$insert into messages (plan_id, body) values ('00000000-0000-4000-8000-0000000000a1', 'hi')$$, 'post in a plan you are not in');
+insert into joins (plan_id, user_id) values (:'PING', :'B');
+do $$ begin if (select count(*) from messages) <> 1 then raise exception 'B joined ping-pong and should now read its chat'; end if; raise notice 'ok: after joining, the chat opens'; end $$;
+update joins set status = 'cancelled', cancelled_at = now() where plan_id = :'PING' and user_id = auth.uid();
+do $$ begin if (select count(*) from messages) <> 0 then raise exception 'B left ping-pong and should lose the chat'; end if; raise notice 'ok: leaving a plan closes its chat'; end $$;

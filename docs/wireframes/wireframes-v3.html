@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>MOVE! wireframes v3 (after usability critique)</title>
+<style>
+body{margin:0;padding:28px 34px;background:#fff;font-family:"Comic Sans MS","Comic Neue","Segoe Print",cursive,sans-serif;color:#333}
+h1{font-size:24px;margin:0 0 4px} .sub{font-size:14px;color:#777;margin-bottom:18px}
+.row{display:flex;gap:26px;margin-bottom:24px;align-items:flex-start}
+.step{display:flex;flex-direction:column;align-items:center}
+.cap{font-size:12.5px;width:220px;text-align:center;margin-top:8px;color:#555;min-height:48px} .cap b{color:#222}
+.ph{width:220px;height:420px;border:2.5px solid #444;border-radius:24px;background:#fafafa;position:relative;overflow:hidden;font-size:11px}
+.top{display:flex;align-items:center;gap:6px;padding:10px 10px 8px;border-bottom:2px solid #ddd;font-weight:700;font-size:12px}
+.bk{width:22px;height:22px;border:2px solid #555;border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:Arial}
+.lg{width:18px;height:18px;border-radius:5px;background:#bbb} .av{width:22px;height:22px;border-radius:50%;background:#ccc;border:1.5px solid #888;margin-left:auto}
+.body{padding:8px 10px}
+.h{font-weight:700;font-size:14px;margin:2px 0 6px} .hh{font-weight:700;font-size:20px;line-height:1.1;margin:8px 0 6px}
+.ln{height:7px;background:#ddd;border-radius:4px;margin:4px 0}
+.card{border:2px solid #999;border-radius:10px;margin:7px 0;background:#fff;overflow:hidden}
+.ban{height:40px;background:repeating-linear-gradient(45deg,#e6e6e6,#e6e6e6 6px,#f3f3f3 6px,#f3f3f3 12px);position:relative}
+.ban .chip{position:absolute;left:6px;top:6px;background:#fff;border:1.5px solid #777;border-radius:8px;padding:0 5px;font-size:9px}
+.ban .chip.r{left:auto;right:6px}
+.cb{padding:5px 7px;display:flex;align-items:center;gap:6px}
+.cb .t{flex:1} .cb b{font-size:11px}
+.stack{display:inline-flex} .stack i{width:13px;height:13px;border-radius:50%;background:#ccc;border:1.5px solid #fff;margin-left:-4px;display:inline-block}
+.jn{border:2.5px solid #333;border-radius:8px;padding:4px 8px;font-weight:700;background:#ffd9cf;font-size:10.5px;min-width:44px;text-align:center}
+.lbl{display:inline-block;border:1.5px solid #4a8;border-radius:8px;padding:0 4px;font-size:8.5px;color:#276}
+.tabs{position:absolute;left:0;right:0;bottom:0;border-top:2px solid #ddd;display:flex;justify-content:space-around;padding:6px 0 10px;background:#f3f3f3;font-size:9.5px}
+.tabs b{text-decoration:underline}
+.fab{position:absolute;right:12px;bottom:46px;width:34px;height:34px;border-radius:50%;border:2.5px dashed #555;background:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-family:Arial}
+.sticky{position:absolute;left:0;right:0;bottom:0;border-top:2px solid #ddd;padding:8px 10px 12px;background:#f3f3f3}
+.btn{border:2.5px solid #333;border-radius:9px;text-align:center;padding:7px;font-weight:700;font-size:12px;background:#ffd9cf}
+.btn.g{background:#fff;border-style:dashed} .btn.tl{background:#d6efe9}
+.link{text-align:center;font-size:10px;text-decoration:underline;color:#777;margin-top:6px}
+.fld{border:1.8px solid #aaa;border-radius:6px;padding:4px 6px;color:#888;margin:3px 0;background:#fff}
+.lb{font-size:9.5px;color:#888;margin-top:4px}
+.p{display:flex;align-items:center;gap:6px;margin:5px 0} .p i{width:18px;height:18px;border-radius:50%;background:#ccc;border:1.5px solid #888;flex:none}
+.two{display:flex;gap:4px;margin:3px 0 2px} .two span{flex:1;border:2px solid #555;border-radius:7px;text-align:center;padding:4px 0;font-weight:700;font-size:10px}
+.two span.on{background:#d6efe9}
+.st{font-size:16px;letter-spacing:2px}
+.ring{width:66px;height:66px;border-radius:50%;border:4px solid #4a8;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;margin:6px auto 2px}
+.bar{height:9px;border:1.5px solid #888;border-radius:5px;background:linear-gradient(90deg,#9bd 0 70%,#fff 70%)}
+.note{position:absolute;font-size:11px;color:#c33;width:150px;transform:rotate(-3deg)}
+.chips span{display:inline-block;border:1.5px solid #999;border-radius:9px;padding:0 5px;font-size:9px;margin:0 2px 3px 0} .chips span.on{background:#555;color:#fff}
+.legend{font-size:12.5px;color:#666;border-top:2px dashed #ccc;padding-top:10px}
+.fix{color:#c33;font-weight:700}
+</style></head><body>
+<h1>MOVE! wireframes v3: after the usability critique</h1>
+<div class="sub">Changes in <span class="fix">red</span> answer findings #1–#14 of the critique. Join is the easiest action; Post is smaller; trust shown in words; safety and fair rating built in.</div>
+
+<div class="row">
+ <div class="step"><div class="ph"><div class="body">
+   <div class="top" style="border:0;padding:0 0 6px"><div class="lg"></div>MOVE!</div>
+   <div class="hh">Meet people.<br>Right now.</div><div class="ln" style="width:90%"></div><div class="ln" style="width:70%"></div>
+   <div class="card"><div class="cb">⏱ Plans starting soon</div></div><div class="card"><div class="cb">🪪 Everyone ID-verified</div></div><div class="card"><div class="cb">✅ See who shows up</div></div>
+   <div style="margin-top:8px;text-align:center;color:#777">Free · takes 1 minute</div>
+ </div><div class="sticky"><div class="btn">Get started</div></div></div>
+ <div class="cap"><b>1 · Welcome</b><br>what it is in 3 lines; button pinned low</div></div>
+
+ <div class="step"><div class="ph"><div class="top"><div class="bk">←</div><div class="lg"></div>MOVE!</div><div class="body">
+   <div class="h">Join MOVE! <span style="float:right;font-size:9px">step 1 of 2</span></div>
+   <div class="lb">First name</div><div class="fld">Ana</div><div class="lb">Neighbourhood</div><div class="fld">Poblenou ▾</div>
+   <div class="card" style="padding:6px"><b>ID check</b> · why: <span class="fix">so nobody here is fake</span><br>☐ I agree · <u>no-selfie option</u><div class="btn g" style="margin-top:4px">Verify my ID</div></div>
+ </div><div class="sticky"><div class="btn">Continue</div></div></div>
+ <div class="cap"><b>2 · Sign up</b><br>ID kept at sign-up, now with one line on why</div></div>
+
+ <div class="step"><div class="ph"><div class="top"><div class="lg"></div>MOVE!<div class="av"></div></div><div class="body">
+   <div class="chips"><span class="on">Next 3 h</span><span>Sport</span><span>Drinks</span><span>Walk</span></div>
+   <div class="card"><div class="ban"><span class="chip">in 40 min</span><span class="chip r">2 spots</span></div>
+     <div class="cb"><div class="t"><b>Ping-pong</b><br><span class="stack"><i></i><i></i></span> Marta <span class="lbl">Trusted</span></div><div class="jn">Join</div></div></div>
+   <div class="card"><div class="ban"><span class="chip">in 1 h 50</span><span class="chip r">2 spots</span></div>
+     <div class="cb"><div class="t"><b>Padel 2 v 2</b><br><span class="stack"><i></i><i></i></span> showed up 19/20</div><div class="jn">Join</div></div></div>
+   <div class="card"><div class="ban"><span class="chip">in 1 h</span></div>
+     <div class="cb"><div class="t"><b>Sunset walk</b><br>Sam <span class="lbl">New</span></div><div class="jn">Join</div></div></div>
+ </div><div class="fab">+</div><div class="tabs"><b>Tonight</b><span>My plans</span><span>Profile</span></div></div>
+ <div class="cap"><b>3 · Tonight</b><br><span class="fix">Join on every card · Post shrinks to a small + · tabs are places</span></div></div>
+
+ <div class="step"><div class="ph"><div class="top"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="av"></div></div>
+   <div class="ban" style="height:58px"><span class="chip">in 1 h 50 · 20:30</span></div><div class="body">
+   <div class="h">Padel 2 v 2</div><div class="ln" style="width:80%"></div>
+   <div class="p"><i></i><span><b>Marta</b> <span class="lbl">Trusted</span><br>showed up 19 of 20 · 4.2★</span></div>
+   <div class="p"><span class="stack"><i></i><i></i></span> 2 of 4 going</div>
+   <div class="chips"><span>🔗 Share with a friend</span><span>⚑ Report</span></div>
+ </div><div class="sticky"><div class="btn">Join plan · 2 spots left</div></div></div>
+ <div class="cap"><b>4 · Plan</b><br><span class="fix">Join bar pinned to the bottom, always visible · safety tools</span></div></div>
+</div>
+
+<div class="row">
+ <div class="step"><div class="ph"><div class="top"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="av"></div></div><div class="body">
+   <div class="h">Padel 2 v 2</div><div class="card" style="padding:6px"><b>You're in ✓</b><br>reminder 1 h before</div>
+   <div class="ln"></div><div class="ln" style="width:60%"></div>
+   <div class="link" style="margin-top:30px">Leave plan</div>
+   <div class="note" style="left:118px;top:150px">small, far from<br>the main button</div>
+ </div><div class="sticky"><div class="btn tl">📍 I'm here: check in</div></div></div>
+ <div class="cap"><b>5 · You're in</b><br><span class="fix">check-in pinned low · Leave plan is a small link + a confirmation that names the cost</span></div></div>
+
+ <div class="step"><div class="ph"><div class="top"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="av"></div></div><div class="body">
+   <div class="h">How was it?</div>
+   <div class="p"><i></i>Marta</div><div class="two"><span class="on">Came</span><span>Didn't come</span></div><div class="st">★★★★★</div>
+   <div class="p"><i></i>Sam</div><div class="two"><span>Came</span><span class="on">Didn't come</span></div>
+   <div class="card" style="padding:5px;border-style:dashed"><span class="fix">Ratings stay hidden until they rate you too</span></div>
+ </div><div class="sticky"><div class="btn">Send</div></div></div>
+ <div class="cap"><b>6 · Rate</b><br><span class="fix">big one-tap buttons · blind until both sides rate</span></div></div>
+
+ <div class="step"><div class="ph"><div class="top"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="av"></div></div><div class="body">
+   <div class="h">Ana · Profile</div><div class="ring">73</div><div style="text-align:center">was 65 → 73 ▲</div>
+   <div style="margin:6px 0 2px">Trusted at 75 · <span class="fix">2 more plans</span></div><div class="bar"></div>
+   <div class="card" style="padding:5px">Showed up 1 of 1 · 4.5★ from 2</div>
+   <div style="font-size:9.5px;color:#777">Others see <b>New</b> until 3 plans</div>
+ </div><div class="tabs"><span>Tonight</span><span>My plans</span><b>Profile</b></div></div>
+ <div class="cap"><b>7 · Profile</b><br><span class="fix">progress to Trusted · plain words first</span></div></div>
+
+ <div class="step"><div class="ph"><div class="top"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="av"></div></div><div class="body">
+   <div class="h">Post a plan</div><div class="lb">What</div><div class="fld">Sunset walk</div>
+   <div class="lb">Starts</div><div class="chips"><span>30 min</span><span class="on">1 h</span><span>2 h</span><span>3 h</span></div>
+   <div class="lb">Where</div><div class="chips"><span class="on">Bogatell beach</span><span>Rambla</span><span>other…</span></div>
+   <div class="lb">People: 4</div><div class="ln"></div>
+   <div class="note" style="left:20px;top:330px">← back: "Discard draft?"</div>
+ </div><div class="sticky"><div class="btn">Publish</div></div></div>
+ <div class="cap"><b>8 · Post (from +)</b><br><span class="fix">suggested spots · discard-draft guard</span></div></div>
+
+ <div class="step"><div class="ph"><div class="top"><div class="lg"></div>MOVE!<div class="av"></div></div><div class="body">
+   <div class="h">My plans</div><div class="lb">TONIGHT</div>
+   <div class="card"><div class="cb"><div class="t"><b>Padel 2 v 2</b> · 20:30<br>You're in ✓</div></div></div>
+   <div class="card"><div class="cb"><div class="t"><b>Sunset walk</b> · 21:10<br>Hosting · 3 of 4</div></div></div>
+   <div class="lb">DONE</div><div class="card"><div class="cb">✓ Ping-pong · rated</div></div>
+ </div><div class="tabs"><span>Tonight</span><b>My plans</b><span>Profile</span></div></div>
+ <div class="cap"><b>9 · My plans</b><br><span class="fix">new tab: your joined and hosted plans in one place</span></div></div>
+</div>
+<div class="legend">Low-fi, grey boxes; pink = main action (coral in the real app), green = trust (teal). Numbers are placeholders.</div>
+</body></html>

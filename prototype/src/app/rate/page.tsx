@@ -1,0 +1,78 @@
+"use client";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { clearDraft, useDraft } from "@/lib/draft";
+import { Icon } from "@/components/Icon";
+import { useDB } from "@/lib/useDB";
+import { attendees, planById, scoreOf, submitRatings } from "@/lib/store";
+import { Avatar, DemoTag } from "@/components/ui";
+
+type Verdict = { showedUp: boolean; stars: number };
+
+function Stars({ value, onChange, name }: { value: number; onChange: (n: number) => void; name: string }) {
+  return (
+    <div className="stars" role="radiogroup" aria-label={`Rate ${name}`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${n} star${n > 1 ? "s" : ""}`}
+          className={n <= value ? "on" : ""} onClick={() => onChange(n)} data-testid={`star-${name}-${n}`}>★</button>
+      ))}
+    </div>
+  );
+}
+
+function RateForm() {
+  const id = useSearchParams().get("id") ?? "";
+  const db = useDB();
+  const router = useRouter();
+  const [sending, setSending] = useState(false);
+  const [verdicts, setVerdicts] = useDraft<Record<string, Verdict>>(`rate-${id}`, {});
+  if (!db) return null;
+  const plan = planById(db, id);
+  if (!plan || !db.me) return <p>Plan not found.</p>;
+  const others = attendees(db, plan).filter((u) => u.id !== db.me);
+  const v = (uid: string): Verdict => verdicts[uid] ?? { showedUp: true, stars: 0 };
+  const set = (uid: string, patch: Partial<Verdict>) => setVerdicts((s) => ({ ...s, [uid]: { ...v(uid), ...patch } }));
+  const ready = others.length > 0 && others.every((u) => !v(u.id).showedUp || v(u.id).stars > 0);
+  const missing = others.filter((u) => v(u.id).showedUp && v(u.id).stars === 0).length;
+
+  async function send() {
+    const before = scoreOf(db!, db!.me!).score;
+    setSending(true);
+    const ok = await submitRatings(plan!.id, others.map((u) => ({ rateeId: u.id, showedUp: v(u.id).showedUp, stars: v(u.id).showedUp ? v(u.id).stars : null })));
+    setSending(false);
+    if (!ok) return; // the draft stays, so nothing is lost
+    clearDraft(`rate-${plan!.id}`);
+    router.replace(`/me?before=${before}&plan=${plan!.id}`);
+  }
+
+  return (
+    <div className="stack">
+      <div>
+        <h1>How was it?</h1>
+        <p className="muted">{plan.title}. Tell us who came and how it went.</p>
+      </div>
+      <div className="card soft small with-ic"><Icon name="lock" /> <span>Your ratings stay hidden until the others rate you too, so everyone can be honest.</span></div>
+      {others.length === 0 && <p className="muted">Nobody else joined this plan, so there is no one to rate.</p>}
+      {others.map((u) => (
+        <div key={u.id} className="card rate-row" data-testid={`rate-${u.id}`}>
+          <div className="person"><Avatar user={u} size={40} /><b className="grow">{u.name}{u.demo && <DemoTag />}</b>{u.id === plan.hostId ? <span className="muted small">host</span> : null}</div>
+          <div className="seg2">
+            <button type="button" className={`came ${v(u.id).showedUp ? "on" : ""}`} onClick={() => set(u.id, { showedUp: true })}>✓ Came</button>
+            <button type="button" className={`no ${!v(u.id).showedUp ? "on" : ""}`} onClick={() => set(u.id, { showedUp: false })} data-testid={`noshow-${u.id}`}>Didn&apos;t come</button>
+          </div>
+          {v(u.id).showedUp
+            ? <Stars value={v(u.id).stars} onChange={(n) => set(u.id, { stars: n })} name={u.id} />
+            : <p className="muted small">A no-show lowers their show-up score, not yours. No stars needed.</p>}
+        </div>
+      ))}
+      <div className="sticky-bar">
+        {!ready && missing > 0 && <div className="hint">Give stars to {missing} more {missing === 1 ? "person" : "people"}</div>}
+        <button className="btn" disabled={!ready || sending} onClick={send} data-testid="send-ratings">{sending ? "Sending…" : "Send"}</button>
+      </div>
+    </div>
+  );
+}
+
+export default function Page() {
+  return <Suspense fallback={null}><RateForm /></Suspense>;
+}

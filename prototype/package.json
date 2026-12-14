@@ -1,0 +1,32 @@
+{
+  "name": "prototype",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "node --test tests/*.test.mjs",
+    "build:pages": "NEXT_PUBLIC_SUPABASE_URL= NEXT_PUBLIC_SUPABASE_ANON_KEY= STATIC_EXPORT=1 BASE_PATH=/move-pitch-deck/app next build",
+    "test:sql": "bash tests/sql/run.sh",
+    "test:live": "node tests/e2e-live.mjs",
+    "build:live": "STATIC_EXPORT=1 BASE_PATH=/move-pitch-deck/live next build"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "leaflet": "^1.9.4",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.23",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "typescript": "^5"
+  }
+}

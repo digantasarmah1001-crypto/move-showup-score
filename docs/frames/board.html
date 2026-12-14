@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>MOVE! · HW2 customer journey board</title>
+<style>
+:root{--ink:#0E1116;--lime:#D6F93C;--olive:#5E7A00;--muted:#6E7580;--soft:#F4F5F2;--bad:#E05A4B;--mid:#E0A82E}
+*{box-sizing:border-box}
+body{margin:0;background:#E6E8EB;font-family:Arial,Helvetica,sans-serif;color:var(--ink);padding:40px}
+.label{font-size:15px;color:#5a616b;margin:0 0 10px 4px;font-weight:700}
+.frame{width:1600px;height:1000px;background:#fff;border-radius:18px;position:relative;overflow:hidden;margin-bottom:60px}
+.frame.dark{background:var(--ink);color:#F2F4EE}
+.pad{position:absolute;left:64px;right:64px;top:56px}
+.kick{font-size:16px;font-weight:700;color:var(--olive);letter-spacing:.6px;text-transform:uppercase}
+.dark .kick{color:var(--lime)}
+h1{font-size:44px;margin:8px 0 0;line-height:1.1}
+.sub{font-size:19px;color:var(--muted);margin-top:10px}
+.dark .sub{color:#9DA5B0}
+.box{position:absolute;border:2px solid var(--ink);border-radius:14px;background:#fff;padding:14px 16px;font-size:15px;line-height:1.35}
+.box.dk{background:var(--ink);color:#F2F4EE}
+.box.lime{background:#F3FBD2;border-color:var(--olive)}
+.t{font-weight:700;font-size:17px;margin-bottom:6px}
+.chip{display:inline-block;background:var(--soft);border:1.5px solid #d5d9dd;border-radius:20px;padding:5px 12px;font-size:14px;margin:0 6px 8px 0}
+.chip b{color:var(--olive)}
+.big{font-size:64px;font-weight:700;line-height:1}
+.big.lime{color:var(--olive)}
+.cap{font-size:14px;color:var(--muted);margin-top:6px;line-height:1.35}
+.lane{font-size:13px;font-weight:700;letter-spacing:.8px;color:#9aa1ab;text-transform:uppercase}
+svg.ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+table.map{border-collapse:collapse;font-size:19px;width:100%}
+table.map td{padding:12px 18px;border-bottom:1px solid #2A313C;vertical-align:top}
+table.map td:first-child{color:var(--lime);font-weight:700;width:200px}
+table.map td.q{color:#CDD2D8} table.map td.f{color:#8C939D;width:250px;text-align:right}
+
+/* real screen in a phone */
+.phone{position:absolute;width:232px;border-radius:26px;border:6px solid #0E1116;overflow:hidden;background:#0E1116;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.phone img{display:block;width:100%}
+/* low-fi wireframe phone */
+.wf{position:absolute;width:232px;height:395px;border:3px solid #555;border-radius:26px;background:#FAFAFA;padding:12px 12px;font-family:"Comic Sans MS","Comic Neue","Segoe Print",cursive,sans-serif;color:#444;overflow:hidden}
+.wf .bar{display:flex;align-items:center;gap:7px;border-bottom:2px solid #ddd;padding-bottom:8px;margin-bottom:9px;font-weight:700;font-size:13px}
+.wf .bk{width:24px;height:24px;border:2px solid #555;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;font-family:Arial}
+.wf .lg{width:20px;height:20px;border-radius:5px;background:#bbb}
+.wf .ring{margin-left:auto;width:24px;height:24px;border:2px solid #555;border-radius:50%;font-size:10px;display:flex;align-items:center;justify-content:center}
+.wf .h{font-weight:700;font-size:15px;margin:2px 0 6px}
+.wf .hh{font-weight:700;font-size:22px;line-height:1.1;margin:10px 0 8px}
+.wf .ln{height:8px;background:#ddd;border-radius:4px;margin:5px 0}
+.wf .cd{border:2px solid #999;border-radius:8px;padding:6px 8px;margin:6px 0;font-size:11px;line-height:1.3;background:#fff;position:relative}
+.wf .cd .r{position:absolute;right:6px;top:6px;width:26px;height:26px;border:2px solid #555;border-radius:50%;font-size:10px;display:flex;align-items:center;justify-content:center;background:#fff}
+.wf .fld{border:1.8px solid #aaa;border-radius:6px;padding:5px 7px;font-size:11px;color:#888;margin:4px 0;background:#fff}
+.wf .lb{font-size:10px;color:#888;margin-top:5px}
+.wf .btn{border:2.5px solid #333;border-radius:9px;text-align:center;padding:7px;font-weight:700;font-size:12px;margin-top:6px;background:#e6e6e6}
+.wf .btn.g{background:#fff;border-style:dashed}
+.wf .btn.off{color:#aaa;border-color:#bbb;background:#f2f2f2}
+.wf .chips span{display:inline-block;border:1.5px solid #999;border-radius:10px;padding:0 6px;font-size:10px;margin:0 2px 3px 0}
+.wf .chips span.on{background:#555;color:#fff}
+.wf .tabs{position:absolute;left:0;right:0;bottom:0;border-top:2px solid #ddd;display:flex;justify-content:space-around;font-size:10px;padding:7px 0;background:#f3f3f3}
+.wf .foot{position:absolute;left:12px;right:12px;bottom:12px}
+.wf .p{display:flex;align-items:center;gap:6px;font-size:11px;margin:5px 0}
+.wf .av{width:18px;height:18px;border-radius:50%;background:#ccc;border:1.5px solid #999;flex:none}
+.wf .seg{margin-left:auto;font-size:9px;border:1.5px solid #999;border-radius:7px;padding:0 4px}
+.wf .st{font-size:13px;letter-spacing:1px}
+.wf .bigr{width:70px;height:70px;border:3px solid #555;border-radius:50%;margin:6px auto 4px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700}
+.wf .g2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.wf .ico{display:inline-block;width:20px;height:20px;border-radius:6px;background:#ddd;vertical-align:middle;margin-right:6px}
+
+.tag{position:absolute;font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#8a919b}
+.arrow{position:absolute;font-size:34px;color:#0E1116;font-weight:700}
+.stage{position:absolute;font-size:15px;font-weight:700;color:var(--ink);background:var(--lime);border:2px solid var(--ink);border-radius:20px;padding:4px 14px}
+.say{position:absolute;font-size:15px;line-height:1.4;color:#2c3138}
+.say b{display:block;font-size:13px;letter-spacing:.6px;text-transform:uppercase;color:#8a919b;margin-bottom:2px}
+.say i{color:#0E1116}
+.backnote{display:inline-block;margin-top:6px;font-size:13.5px;background:#F3FBD2;border:1.5px solid #5E7A00;border-radius:8px;padding:3px 8px;color:#2c3138}
+</style></head><body>
+
+<!-- ======================= 00 COVER ======================= -->
+<div class="label">00 · Cover</div>
+<div class="frame dark" id="f00"><div class="pad">
+  <div class="kick">HW2 · product prototype · customer journey</div>
+  <h1>Ana's evening with MOVE! <span style="color:var(--lime)">from opening the app to coming back</span></h1>
+  <div class="sub">Feature: tonight's plans + show-up score. Shown, not told.</div>
+  <table class="map" style="margin-top:28px">
+    <tr><td>Context</td><td class="q">Why, where, when, for whom?</td><td class="f">frames 01 · 02</td></tr>
+    <tr><td>Logic</td><td class="q">The journey, and where every tap and every back goes</td><td class="f">frames 03 · 04 · 04b · 04c</td></tr>
+    <tr><td>Artifact</td><td class="q">How Ana uses it: wireframe → real screen, stage by stage</td><td class="f">frames 05 – 10</td></tr>
+    <tr><td>Test</td><td class="q">What we ask real users on Monday</td><td class="f">frame 11</td></tr>
+  </table>
+</div>
+<div style="position:absolute;left:64px;right:64px;top:480px;display:flex;justify-content:space-between">
+  <img src="screens/01-welcome.png" style="width:150px;border-radius:14px;border:3px solid #D6F93C"><img src="screens/02-signup.png" style="width:150px;border-radius:14px;border:3px solid #2A313C">
+  <img src="screens/03-tonight.png" style="width:150px;border-radius:14px;border:3px solid #2A313C"><img src="screens/04-plan.png" style="width:150px;border-radius:14px;border:3px solid #2A313C">
+  <img src="screens/05-joined.png" style="width:150px;border-radius:14px;border:3px solid #2A313C"><img src="screens/06-checkin.png" style="width:150px;border-radius:14px;border:3px solid #2A313C">
+  <img src="screens/07-rate.png" style="width:150px;border-radius:14px;border:3px solid #2A313C"><img src="screens/08-score.png" style="width:150px;border-radius:14px;border:3px solid #D6F93C">
+  <img src="screens/09-post.png" style="width:150px;border-radius:14px;border:3px solid #2A313C">
+</div>
+<div style="position:absolute;left:64px;right:64px;bottom:40px;display:flex;justify-content:space-between;font-size:16px;color:#8C939D">
+  <span>Live prototype: digantasarmah1001-crypto.github.io/move-pitch-deck/app</span><span>works on Android and iPhone · back button on every screen</span>
+</div>
+</div>
+
+<!-- ======================= 01 DOUBLE DIAMOND ======================= -->
+<div class="label">01 · Context: how we got to this feature (double diamond)</div>
+<div class="frame" id="f01"><div class="pad">
+  <div class="kick">Process</div>
+  <h1>From what newcomers told us to one journey we can test</h1>
+</div>
+<svg class="ov" viewBox="0 0 1600 1000">
+  <polygon points="70,420 410,230 750,420 410,610" fill="#F4F5F2" stroke="#0E1116" stroke-width="2.5"/>
+  <polygon points="850,420 1190,230 1530,420 1190,610" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/>
+  <line x1="410" y1="230" x2="410" y2="610" stroke="#c9cdd2" stroke-dasharray="6 6"/><line x1="1190" y1="230" x2="1190" y2="610" stroke="#c9cdd2" stroke-dasharray="6 6"/>
+  <line x1="750" y1="420" x2="850" y2="420" stroke="#0E1116" stroke-width="2.5"/>
+  <g font-size="26" font-weight="700" text-anchor="middle"><text x="240" y="405">Discover</text><text x="580" y="405">Define</text><text x="1020" y="405">Develop</text><text x="1360" y="405">Deliver</text></g>
+  <g font-size="15" fill="#6E7580" text-anchor="middle"><text x="240" y="435">listen</text><text x="580" y="435">focus</text><text x="1020" y="435">sketch &amp; try</text><text x="1360" y="435">build &amp; test</text></g>
+  <circle cx="800" cy="420" r="9" fill="#0E1116"/><text x="800" y="455" font-size="14" font-weight="700" text-anchor="middle">problem</text>
+  <circle cx="1530" cy="420" r="9" fill="#5E7A00"/><text x="1530" y="455" font-size="14" font-weight="700" text-anchor="middle">journey</text>
+</svg>
+<div style="position:absolute;left:64px;right:64px;top:660px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px">
+  <div><div class="t">What we heard</div><span class="chip"><b>80</b> people near clubs + gyms</span><span class="chip">"will they actually come?"</span><span class="chip">expat groups: nobody commits</span></div>
+  <div><div class="t">Who we chose</div><span class="chip"><b>252,669</b> newcomers 25–44</span><span class="chip"><b>1.8×</b> lonelier</span><span class="chip"><b>28%</b> skip free events</span>
+    <div class="cap" style="color:#0E1116;font-size:15px"><i>How might we help a newcomer meet people tonight who actually show up?</i></div></div>
+  <div><div class="t">What we tried</div><span class="chip">score only</span><span class="chip">viral recap loop</span><span class="chip" style="background:#F3FBD2;border-color:#5E7A00"><b>plans + score ✓</b></span><span class="chip">10 wireframes</span></div>
+  <div><div class="t">What we ship</div><span class="chip">working link</span><span class="chip">welcome screen + back buttons</span><span class="chip">Monday user test</span></div>
+</div>
+</div>
+
+<!-- ======================= 02 CONTEXT ======================= -->
+<div class="label">02 · Context: why, where, when, for whom</div>
+<div class="frame" id="f02"><div class="pad">
+  <div class="kick">Context</div>
+  <h1>Free tonight, new in town, and nobody shows up</h1>
+</div>
+<div class="box" style="left:64px;top:200px;width:700px;height:330px">
+  <div class="lane" style="margin-bottom:12px">For whom</div>
+  <div style="display:flex;gap:20px;align-items:center">
+    <div style="width:110px;height:110px;border-radius:50%;background:#3d7a5a;color:#fff;font-size:48px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">A</div>
+    <div><div style="font-size:24px;font-weight:700">Ana, 29</div>
+      <div style="font-size:16px;color:#3d434c;margin-top:4px">Moved from Lisbon 2 months ago · works in Poblenou · knows 3 people</div>
+      <div style="margin-top:10px"><span class="chip">free weekday evenings</span><span class="chip">Android phone</span><span class="chip">wants to do sport</span></div></div>
+  </div>
+  <div style="margin-top:18px;font-size:16px"><b style="font-size:30px">252,669</b> people like Ana in Barcelona · <b>~81,500</b> new arrivals every year</div>
+</div>
+<div class="box" style="left:796px;top:200px;width:740px;height:330px">
+  <div class="lane" style="margin-bottom:12px">Why</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:22px">
+    <div><div class="big lime">1.8×</div><div class="cap">lonelier than locals</div></div>
+    <div><div class="big">28%</div><div class="cap">of sign-ups skip free events</div></div>
+    <div><div class="big">55%</div><div class="cap">of the 80 we asked fear "they won't show"</div></div>
+  </div>
+  <div class="cap" style="margin-top:26px;font-size:15px;color:#2c3138">“showed up but my group was not there” · a review of a rival app</div>
+</div>
+<div class="box" style="left:64px;top:560px;width:700px;height:384px">
+  <div class="lane">Where · launch area</div>
+  <svg viewBox="0 0 660 320" style="width:660px;height:320px;margin-top:4px">
+    <path d="M660 40 C 560 90, 520 160, 430 210 C 360 250, 250 270, 150 320 L660 320 Z" fill="#DCEBF5"/>
+    <text x="560" y="300" font-size="14" fill="#6a8aa3">Mediterranean</text>
+    <ellipse cx="150" cy="130" rx="105" ry="58" fill="#F4F5F2" stroke="#c9cdd2"/><text x="150" y="135" font-size="16" text-anchor="middle" fill="#6E7580">Gràcia</text>
+    <ellipse cx="300" cy="195" rx="90" ry="45" fill="#F4F5F2" stroke="#c9cdd2"/><text x="300" y="200" font-size="16" text-anchor="middle" fill="#6E7580">El Born</text>
+    <ellipse cx="480" cy="95" rx="125" ry="62" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="480" y="100" font-size="18" font-weight="700" text-anchor="middle">Poblenou</text>
+    <ellipse cx="390" cy="265" rx="95" ry="38" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="390" y="270" font-size="18" font-weight="700" text-anchor="middle">Barceloneta</text>
+    <g fill="#0E1116"><circle cx="440" cy="70" r="7"/><circle cx="520" cy="122" r="7"/><circle cx="318" cy="262" r="7"/><circle cx="470" cy="258" r="7"/><circle cx="130" cy="105" r="7"/><circle cx="280" cy="180" r="7"/></g>
+    <text x="16" y="24" font-size="14" fill="#6E7580">● plan starting in the next 3 h</text><text x="16" y="44" font-size="14" fill="#5E7A00" font-weight="700">highlighted = we surveyed here, launch here first</text>
+  </svg>
+</div>
+<div class="box" style="left:796px;top:560px;width:740px;height:384px">
+  <div class="lane">When · one weekday evening</div>
+  <svg viewBox="0 0 700 300" style="width:700px;height:300px;margin-top:10px">
+    <line x1="30" y1="150" x2="680" y2="150" stroke="#0E1116" stroke-width="3"/>
+    <g font-size="14" text-anchor="middle" fill="#6E7580"><text x="85" y="185">18:30</text><text x="225" y="185">18:35</text><text x="365" y="185">20:00</text><text x="500" y="185">20:30</text><text x="640" y="185">22:15</text></g>
+    <g stroke="#0E1116" stroke-width="3"><circle cx="85" cy="150" r="11" fill="#fff"/><circle cx="225" cy="150" r="11" fill="#D6F93C"/><circle cx="365" cy="150" r="11" fill="#D6F93C"/><circle cx="500" cy="150" r="11" fill="#D6F93C"/><circle cx="640" cy="150" r="11" fill="#D6F93C"/></g>
+    <g font-size="15" text-anchor="middle" font-weight="700">
+      <text x="85" y="110">free,</text><text x="85" y="128" font-weight="400">nothing planned</text>
+      <text x="225" y="110">opens MOVE!</text><text x="225" y="128" font-weight="400">joins padel 20:30</text>
+      <text x="365" y="110">on her way</text><text x="365" y="128" font-weight="400">check-in opens</text>
+      <text x="500" y="110">meets 3 people</text><text x="500" y="128" font-weight="400">"I'm here"</text>
+      <text x="640" y="110">rates them</text><text x="640" y="128" font-weight="400">score 65 → 73</text>
+    </g>
+    <rect x="175" y="215" width="380" height="44" rx="10" fill="#F3FBD2" stroke="#5E7A00"/>
+    <text x="365" y="243" font-size="15" text-anchor="middle">plans start within 3 hours: decide in minutes, not days</text>
+  </svg>
+</div>
+</div>
+
+<!-- ======================= 03 JOURNEY MAP ======================= -->
+<div class="label">03 · Logic: customer journey map</div>
+<div class="frame" id="f03" style="height:1080px"><div class="pad">
+  <div class="kick">Logic · customer journey</div>
+  <h1>Ana's journey in seven moments</h1>
+</div>
+<div id="jm" style="position:absolute;left:64px;right:64px;top:190px">
+<style>
+#jm table{border-collapse:separate;border-spacing:8px 0;width:100%;table-layout:fixed}
+#jm th{background:var(--ink);color:var(--lime);font-size:15px;padding:10px 8px;border-radius:10px 10px 0 0;text-align:left}
+#jm th span{display:block;color:#9DA5B0;font-weight:400;font-size:12px;margin-top:2px}
+#jm td{vertical-align:top;font-size:13.5px;line-height:1.35;padding:9px 8px;background:#F7F8F6;border-bottom:2px solid #fff}
+#jm td.rh{background:none;font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase;color:#8a919b;width:118px;padding-left:0}
+#jm td.th img{width:100%;border-radius:10px;border:2px solid #0E1116;display:block}
+#jm td.opp{background:#F3FBD2}
+#jm td i{color:#0E1116}
+</style>
+<table>
+  <tr><td class="rh"></td><th>1 · Open the app<span>welcome</span></th><th>2 · Sign up<span>name, area, ID</span></th><th>3 · Find a plan<span>tonight</span></th><th>4 · Decide &amp; join<span>plan page</span></th><th>5 · Show up<span>check in</span></th><th>6 · Rate<span>who came</span></th><th>7 · Come back<span>my score</span></th></tr>
+  <tr><td class="rh">Doing</td><td>reads three lines, taps Get started</td><td>types name, picks Poblenou, verifies ID</td><td>scrolls plans starting in the next 3 h</td><td>checks the host's score, taps Join</td><td>walks over, taps "I'm here"</td><td>marks who came, gives stars</td><td>sees 65 → 73, browses again</td></tr>
+  <tr><td class="rh">Thinking</td><td><i>"Is this another dating app?"</i></td><td><i>"Why do they need my ID?"</i></td><td><i>"Anything near me tonight?"</i></td><td><i>"Will Marta actually come?"</i></td><td><i>"Hope I'm not alone there."</i></td><td><i>"Sam didn't show, should I say?"</i></td><td><i>"Next time people trust me."</i></td></tr>
+  <tr><td class="rh">Feeling</td><td colspan="7" style="padding:0;background:#fff">
+    <svg viewBox="0 0 1260 130" style="width:100%;height:130px;display:block">
+      <line x1="0" y1="65" x2="1260" y2="65" stroke="#e2e4e8" stroke-dasharray="5 5"/>
+      <polyline points="90,62 270,92 450,48 630,72 810,88 990,40 1170,22" fill="none" stroke="#5E7A00" stroke-width="4"/>
+      <g font-size="30" text-anchor="middle"><text x="90" y="52">🤔</text><text x="270" y="84">😕</text><text x="450" y="38">🙂</text><text x="630" y="62">😬</text><text x="810" y="78">😰</text><text x="990" y="30">😊</text><text x="1170" y="18">😄</text></g>
+      <g fill="#5E7A00"><circle cx="90" cy="62" r="6"/><circle cx="270" cy="92" r="6"/><circle cx="450" cy="48" r="6"/><circle cx="630" cy="72" r="6"/><circle cx="810" cy="88" r="6"/><circle cx="990" cy="40" r="6"/><circle cx="1170" cy="22" r="6"/></g>
+      <text x="4" y="125" font-size="12" fill="#8a919b">low</text><text x="4" y="14" font-size="12" fill="#8a919b">high</text>
+    </svg></td></tr>
+  <tr><td class="rh">Screen</td>
+    <td class="th"><img src="screens/01-welcome.png"></td><td class="th"><img src="screens/02-signup.png"></td><td class="th"><img src="screens/03-tonight.png"></td><td class="th"><img src="screens/04-plan.png"></td>
+    <td class="th"><img src="screens/06-checkin.png"></td><td class="th"><img src="screens/07-rate.png"></td><td class="th"><img src="screens/08-score.png"></td></tr>
+  <tr><td class="rh">Our answer</td><td class="opp">3 points, no swiping, one button</td><td class="opp">ID explained + free no-selfie option</td><td class="opp">only plans starting soon, score on every card</td><td class="opp">"showed up 19 of 20" in plain words</td><td class="opp">check-in opens 30 min before; fair cancel rule</td><td class="opp">no-show hurts them, not you; one tap each</td><td class="opp">score shown with "was → now"</td></tr>
+</table>
+</div>
+</div>
+
+<!-- ======================= 04 NAVIGATION ======================= -->
+<div class="label">04 · Logic: where every tap and every back goes</div>
+<div class="frame" id="f04"><div class="pad">
+  <div class="kick">Logic · navigation</div>
+  <h1>Every screen has a way forward and a way back</h1>
+  <div class="sub">← on screen and the Android back button do the same thing.</div>
+</div>
+<svg class="ov" viewBox="0 0 1600 1000">
+  <defs>
+    <marker id="fw" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0E1116"/></marker>
+    <marker id="bk" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5E7A00"/></marker>
+  </defs>
+  <!-- forward -->
+  <g stroke="#0E1116" stroke-width="2.5" fill="none" marker-end="url(#fw)">
+    <line x1="250" y1="330" x2="300" y2="330"/>
+    <line x1="490" y1="330" x2="540" y2="330"/>
+    <line x1="730" y1="330" x2="780" y2="330"/>
+    <line x1="970" y1="330" x2="1020" y2="330"/>
+    <line x1="1210" y1="330" x2="1260" y2="330"/>
+    <line x1="1355" y1="375" x2="1355" y2="525"/>
+    <line x1="1260" y1="560" x2="1210" y2="560"/>
+    <line x1="635" y1="375" x2="635" y2="700"/>
+    <line x1="730" y1="745" x2="780" y2="745"/>
+  </g>
+  <!-- back -->
+  <g stroke="#5E7A00" stroke-width="2.5" fill="none" stroke-dasharray="7 6" marker-end="url(#bk)">
+    <path d="M540 300 C 520 260, 510 260, 490 300"/>
+    <path d="M780 300 C 760 260, 750 260, 730 300"/>
+    <path d="M1020 300 C 1000 260, 990 260, 970 300"/>
+    <path d="M675 700 C 675 560, 675 500, 675 380"/>
+    <path d="M1115 580 C 1000 640, 760 560, 700 380"/>
+  </g>
+  <g font-size="13" fill="#5E7A00" font-weight="700" text-anchor="middle">
+    <text x="515" y="252">← back</text><text x="755" y="252">← back</text><text x="995" y="252">← back</text>
+    <text x="720" y="560">← back</text><text x="930" y="640">← back to Tonight</text>
+  </g>
+  <g font-size="13" fill="#6E7580" text-anchor="middle">
+    
+    <text x="1395" y="455" text-anchor="start">send</text><text x="600" y="560" text-anchor="end">＋ Post tab</text><text x="755" y="733">publish</text>
+  </g>
+</svg>
+<style>.nd{position:absolute;border:2.5px solid #0E1116;border-radius:14px;background:#fff;padding:10px 12px;font-weight:700;font-size:16px;text-align:center;width:190px}
+.nd span{display:block;font-weight:400;font-size:13px;color:#6E7580;margin-top:3px}.nd.hub{background:#D6F93C}.nd.first{background:#0E1116;color:#D6F93C}</style>
+<div class="nd first" style="left:60px;top:290px">App opens<span style="color:#9DA5B0">first screen</span></div>
+<div class="nd" style="left:300px;top:290px">Welcome<span>3 points · Get started</span></div>
+<div class="nd hub" style="left:540px;top:290px">Tonight<span style="color:#2c3138">home · plans in next 3 h</span></div>
+<div class="nd" style="left:780px;top:290px">Plan page<span>host score · Join</span></div>
+<div class="nd" style="left:1020px;top:290px">You're in<span>wait · cancel</span></div>
+<div class="nd" style="left:1260px;top:290px">Check in<span>"I'm here"</span></div>
+<div class="nd" style="left:1260px;top:525px">Rate<span>who came + stars</span></div>
+<div class="nd lime" style="left:1020px;top:525px;background:#F3FBD2;border-color:#5E7A00">My score<span>65 → 73</span></div>
+<div class="nd" style="left:540px;top:700px">Post a plan<span>4 fields</span></div>
+<div class="nd" style="left:780px;top:700px">Hosting<span>people join</span></div>
+<div class="box" style="left:60px;top:420px;width:420px;height:200px">
+  <div class="t">Sign up sits between Welcome and Tonight</div>
+  <div style="font-size:15px">Welcome → Sign up → Tonight, only the first time.<br>Back on Sign up returns to Welcome.<br>After that the app opens straight on Tonight.</div>
+</div>
+<div class="box lime" style="left:60px;top:660px;width:420px;height:240px">
+  <div class="t">Back rules</div>
+  <div style="font-size:15px;line-height:1.5">
+    <svg width="40" height="10"><line x1="0" y1="5" x2="38" y2="5" stroke="#0E1116" stroke-width="2.5"/></svg> tap forward<br>
+    <svg width="40" height="10"><line x1="0" y1="5" x2="38" y2="5" stroke="#5E7A00" stroke-width="2.5" stroke-dasharray="7 6"/></svg> ← button or Android back<br>
+    Tonight is home: no back there.<br>After sending ratings, back skips the form, so nobody rates twice.</div>
+</div>
+<div class="box" style="left:1020px;top:700px;width:516px;height:200px">
+  <div class="t">Tabs at the bottom, always</div>
+  <div style="display:flex;gap:10px;margin-top:10px"><span class="chip" style="background:#D6F93C;border-color:#0E1116"><b style="color:#0E1116">Tonight</b></span><span class="chip">＋ Post</span><span class="chip">My score</span></div>
+  <div style="font-size:15px">From any screen Ana can jump home, post, or see her score in one tap.</div>
+</div>
+</div>
+
+
+
+<!-- ======================= 04b FLOWCHART ======================= -->
+<div class="label">04b · Logic: the journey as an algorithm</div>
+<div class="frame" id="f04b"><div class="pad">
+  <div class="kick">Logic · algorithm</div>
+  <h1>Every decision Ana meets, and where it leads</h1>
+</div>
+<svg class="ov" viewBox="0 0 1600 1000"><defs><marker id="fa" markerWidth="11" markerHeight="11" refX="9" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L11,5.5 L0,11 z" fill="#0E1116"/></marker></defs><text x="200" y="168" font-size="15" font-weight="700" text-anchor="middle" fill="#8a919b" letter-spacing="1">1 · GET IN</text><text x="560" y="168" font-size="15" font-weight="700" text-anchor="middle" fill="#8a919b" letter-spacing="1">2 · CHOOSE A PLAN</text><text x="990" y="168" font-size="15" font-weight="700" text-anchor="middle" fill="#8a919b" letter-spacing="1">3 · SHOW UP</text><text x="1420" y="168" font-size="15" font-weight="700" text-anchor="middle" fill="#8a919b" letter-spacing="1">4 · RATE & SCORE</text><line x1="385" y1="180" x2="385" y2="880" stroke="#e6e8eb" stroke-width="2" stroke-dasharray="6 6"/><line x1="770" y1="180" x2="770" y2="880" stroke="#e6e8eb" stroke-width="2" stroke-dasharray="6 6"/><line x1="1290" y1="180" x2="1290" y2="880" stroke="#e6e8eb" stroke-width="2" stroke-dasharray="6 6"/><rect x="105.0" y="195.0" width="190" height="50" rx="25.0" fill="#0E1116" stroke="#0E1116" stroke-width="2.5"/><text x="200" y="224.9" font-size="14" font-weight="700" text-anchor="middle" fill="#D6F93C">App opens</text><polyline points="200,245 200,278" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><polygon points="200,281.0 300.0,325 200,369.0 100.0,325" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="200" y="321.8" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">First time</text><text x="200" y="337.4" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">on MOVE!?</text><polyline points="300,325 350,325 350,270 440,270" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="318" y="314.4" font-size="12.5" font-weight="700" text-anchor="middle" fill="#B23A2E">no</text><polyline points="200,369 200,402" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="215" y="392.4" font-size="12.5" font-weight="700" text-anchor="start" fill="#5E7A00">yes</text><rect x="100.0" y="402.0" width="200" height="56" rx="6" fill="#fff" stroke="#0E1116" stroke-width="2.5"/><text x="200" y="426.5" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">Welcome screen</text><text x="200" y="443.3" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">“Get started”</text><polyline points="200,458 200,487" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><polygon points="111.0,487.0 305.0,487.0 289.0,543.0 95.0,543.0" fill="#EAF2FB" stroke="#2C5F8A" stroke-width="2.5"/><text x="200" y="511.8" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">Type name +</text><text x="200" y="527.3" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">neighbourhood</text><polyline points="200,543 200,572" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><polygon points="200,576.0 300.0,620 200,664.0 100.0,620" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="200" y="624.5" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">ID verified?</text><polyline points="100,620 60,620 60,515 102,515" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="16" y="666.9" font-size="12.5" font-weight="700" text-anchor="start" fill="#B23A2E">no: retry, or the</text><text x="16" y="681.9" font-size="12.5" font-weight="700" text-anchor="start" fill="#B23A2E">free no-selfie check</text><polyline points="200,664 200,720" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="215" y="699.4" font-size="12.5" font-weight="700" text-anchor="start" fill="#5E7A00">yes</text><circle cx="200" cy="740" r="17" fill="#D6F93C" stroke="#0E1116" stroke-width="2.5"/><text x="200" y="745.2" font-size="15" font-weight="700" text-anchor="middle" fill="#0E1116">A</text><circle cx="560" cy="215" r="17" fill="#D6F93C" stroke="#0E1116" stroke-width="2.5"/><text x="560" y="220.2" font-size="15" font-weight="700" text-anchor="middle" fill="#0E1116">A</text><polyline points="560,232 560,242" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><rect x="455.0" y="242.0" width="210" height="56" rx="6" fill="#fff" stroke="#0E1116" stroke-width="2.5"/><text x="560" y="266.5" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">Tonight: plans in</text><text x="560" y="283.3" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">the next 3 hours</text><polyline points="560,298 560,332" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><polygon points="560,334.0 660.0,378 560,422.0 460.0,378" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="560" y="374.8" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">A plan</text><text x="560" y="390.4" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">fits me?</text><polyline points="660,378 690,378" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="675" y="370.4" font-size="12.5" font-weight="700" text-anchor="middle" fill="#B23A2E">no</text><rect x="695.0" y="350.0" width="130" height="56" rx="6" fill="#fff" stroke="#0E1116" stroke-width="2.5"/><text x="760" y="374.5" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">Post my own</text><text x="760" y="391.3" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">plan</text><polyline points="760,406 760,720 662,720" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="772" y="564.4" font-size="12.5" font-weight="700" text-anchor="start" fill="#4a5260">I host it</text><polyline points="560,422 560,450" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="575" y="442.4" font-size="12.5" font-weight="700" text-anchor="start" fill="#5E7A00">yes</text><polygon points="560,451.0 660.0,495 560,539.0 460.0,495" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="560" y="491.8" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">Host&#x27;s score</text><text x="560" y="507.4" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">looks reliable?</text><polyline points="460,495 420,495 420,285 453,285" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="402" y="406.9" font-size="12.5" font-weight="700" text-anchor="end" fill="#B23A2E">no: pick</text><text x="402" y="421.9" font-size="12.5" font-weight="700" text-anchor="end" fill="#B23A2E">another</text><polyline points="560,539 560,565" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="575" y="558.4" font-size="12.5" font-weight="700" text-anchor="start" fill="#5E7A00">yes</text><polygon points="560,566.0 660.0,610 560,654.0 460.0,610" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="560" y="614.5" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">Spots left?</text><polyline points="460,610 420,610 420,495" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="438" y="604.4" font-size="12.5" font-weight="700" text-anchor="middle" fill="#B23A2E">no</text><polyline points="560,654 560,692" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="575" y="679.4" font-size="12.5" font-weight="700" text-anchor="start" fill="#5E7A00">yes</text><rect x="455.0" y="692.0" width="210" height="56" rx="6" fill="#fff" stroke="#0E1116" stroke-width="2.5"/><text x="560" y="724.9" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">Join → You&#x27;re in ✓</text><polyline points="560,748 560,770" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><circle cx="560" cy="790" r="17" fill="#D6F93C" stroke="#0E1116" stroke-width="2.5"/><text x="560" y="795.2" font-size="15" font-weight="700" text-anchor="middle" fill="#0E1116">B</text><circle cx="990" cy="215" r="17" fill="#D6F93C" stroke="#0E1116" stroke-width="2.5"/><text x="990" y="220.2" font-size="15" font-weight="700" text-anchor="middle" fill="#0E1116">B</text><polyline points="990,232 990,250" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><polygon points="990,251.0 1090.0,295 990,339.0 890.0,295" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="990" y="291.8" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">Can still</text><text x="990" y="307.4" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">make it?</text><polyline points="1090,295 1135,295" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="1110" y="287.4" font-size="12.5" font-weight="700" text-anchor="middle" fill="#B23A2E">no</text><rect x="1140.0" y="267.0" width="120" height="56" rx="6" fill="#fff" stroke="#0E1116" stroke-width="2.5"/><text x="1200" y="299.9" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">Cancel</text><polyline points="1200,323 1200,350" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><polygon points="1200,355.0 1285.0,395 1200,435.0 1115.0,395" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="1200" y="391.8" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">≥ 2 h before</text><text x="1200" y="407.4" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">start?</text><polyline points="1200,435 1200,462" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="1213" y="454.4" font-size="12.5" font-weight="700" text-anchor="start" fill="#5E7A00">yes</text><rect x="1135.0" y="463.0" width="130" height="44" rx="22.0" fill="#fff" stroke="#0E1116" stroke-width="2.5"/><text x="1200" y="489.9" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">No effect</text><polyline points="1285,395 1300,395 1300,565 1266,565" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="1292" y="484.4" font-size="12.5" font-weight="700" text-anchor="end" fill="#B23A2E">no</text><rect x="1135.0" y="543.0" width="130" height="44" rx="22.0" fill="#FFF4D9" stroke="#0E1116" stroke-width="2.5"/><text x="1200" y="569.9" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">Late cancel</text><rect x="1180" y="590" width="40" height="24" rx="12" fill="#E0A82E"/><text x="1200" y="606.5" font-size="13" font-weight="700" text-anchor="middle" fill="#fff">½</text><polyline points="990,339 990,370" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="1005" y="360.4" font-size="12.5" font-weight="700" text-anchor="start" fill="#5E7A00">yes</text><rect x="890.0" y="370.0" width="200" height="56" rx="6" fill="#fff" stroke="#0E1116" stroke-width="2.5"/><text x="990" y="394.5" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">Wait · reminder</text><text x="990" y="411.3" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">1 h before</text><polyline points="990,426 990,455" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><polygon points="990,458.0 1090.0,502 990,546.0 890.0,502" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="990" y="498.8" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">Check-in open?</text><text x="990" y="514.4" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">(30 min before)</text><polyline points="890,502 850,502 850,398 888,398" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="842" y="454.4" font-size="12.5" font-weight="700" text-anchor="end" fill="#B23A2E">no: wait</text><polyline points="990,546 990,575" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="1005" y="565.4" font-size="12.5" font-weight="700" text-anchor="start" fill="#5E7A00">yes</text><polygon points="990,578.0 1090.0,622 990,666.0 890.0,622" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="990" y="618.8" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">Tapped</text><text x="990" y="634.4" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">“I&#x27;m here”?</text><polyline points="1090,622 1130,622 1130,685 1135,685" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="1110" y="614.4" font-size="12.5" font-weight="700" text-anchor="middle" fill="#B23A2E">no</text><rect x="1135.0" y="663.0" width="130" height="44" rx="22.0" fill="#FDE8E5" stroke="#0E1116" stroke-width="2.5"/><text x="1200" y="689.9" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">No-show</text><rect x="1180" y="710" width="40" height="24" rx="12" fill="#E05A4B"/><text x="1200" y="726.5" font-size="13" font-weight="700" text-anchor="middle" fill="#fff">0</text><polyline points="990,666 990,700" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="1005" y="687.4" font-size="12.5" font-weight="700" text-anchor="start" fill="#5E7A00">yes</text><rect x="890.0" y="700.0" width="200" height="56" rx="6" fill="#fff" stroke="#0E1116" stroke-width="2.5"/><text x="990" y="732.9" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">Checked in ✓</text><polyline points="990,756 990,773" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><circle cx="990" cy="790" r="17" fill="#D6F93C" stroke="#0E1116" stroke-width="2.5"/><text x="990" y="795.2" font-size="15" font-weight="700" text-anchor="middle" fill="#0E1116">C</text><circle cx="1420" cy="215" r="17" fill="#D6F93C" stroke="#0E1116" stroke-width="2.5"/><text x="1420" y="220.2" font-size="15" font-weight="700" text-anchor="middle" fill="#0E1116">C</text><polyline points="1420,232 1420,242" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><polygon points="1331.0,242.0 1525.0,242.0 1509.0,298.0 1315.0,298.0" fill="#EAF2FB" stroke="#2C5F8A" stroke-width="2.5"/><text x="1420" y="266.8" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">Mark who came</text><text x="1420" y="282.4" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">+ give stars</text><polyline points="1420,298 1420,332" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><polygon points="1420,334.0 1520.0,378 1420,422.0 1320.0,378" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="1420" y="374.8" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">Rated both</text><text x="1420" y="390.4" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">ways?</text><polyline points="1520,378 1555,378 1555,270 1517,270" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="1550" y="321.9" font-size="12.5" font-weight="700" text-anchor="end" fill="#B23A2E">no: wait for</text><text x="1550" y="336.9" font-size="12.5" font-weight="700" text-anchor="end" fill="#B23A2E">the others</text><polyline points="1420,422 1420,455" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><text x="1435" y="444.4" font-size="12.5" font-weight="700" text-anchor="start" fill="#5E7A00">yes</text><rect x="1310.0" y="457.0" width="200" height="56" rx="6" fill="#D6F93C" stroke="#0E1116" stroke-width="2.5"/><text x="1410" y="481.5" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">Plan completed ✓</text><text x="1410" y="498.3" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">North Star +1</text><rect x="1532" y="473" width="40" height="24" rx="12" fill="#0E1116"/><text x="1552" y="489.6" font-size="13" font-weight="700" text-anchor="middle" fill="#D6F93C">1</text><polyline points="1420,513 1420,547" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><rect x="1315.0" y="547.0" width="210" height="56" rx="6" fill="#fff" stroke="#0E1116" stroke-width="2.5"/><text x="1420" y="571.5" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">Score updates</text><text x="1420" y="588.3" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">65 → 73</text><polyline points="1420,603 1420,637" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fa)"/><rect x="1315.0" y="637.0" width="210" height="50" rx="25.0" fill="#0E1116" stroke="#0E1116" stroke-width="2.5"/><text x="1420" y="666.9" font-size="14" font-weight="700" text-anchor="middle" fill="#D6F93C">Next plan → Tonight</text></svg>
+<div style="position:absolute;left:64px;right:64px;top:885px;display:flex;gap:26px;align-items:center;font-size:14px;color:#2c3138">
+  <span style="display:flex;align-items:center;gap:8px"><svg width="46" height="22"><rect x="1" y="1" width="44" height="20" rx="10" fill="#0E1116"/></svg>start / end</span>
+  <span style="display:flex;align-items:center;gap:8px"><svg width="46" height="22"><rect x="1" y="1" width="44" height="20" rx="3" fill="#fff" stroke="#0E1116" stroke-width="2"/></svg>step</span>
+  <span style="display:flex;align-items:center;gap:8px"><svg width="46" height="26"><polygon points="23,1 45,13 23,25 1,13" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2"/></svg>decision (yes / no)</span>
+  <span style="display:flex;align-items:center;gap:8px"><svg width="46" height="22"><polygon points="9,1 45,1 37,21 1,21" fill="#EAF2FB" stroke="#2C5F8A" stroke-width="2"/></svg>Ana types or taps</span>
+  <span style="display:flex;align-items:center;gap:8px"><svg width="26" height="26"><circle cx="13" cy="13" r="11" fill="#D6F93C" stroke="#0E1116" stroke-width="2"/><text x="13" y="17.5" font-size="12" font-weight="700" text-anchor="middle">A</text></svg>continues in next column</span>
+  <span style="margin-left:auto"><b>Score effect:</b> showed up <b style="background:#0E1116;color:#D6F93C;border-radius:8px;padding:1px 7px">1</b> · late cancel <b style="background:#E0A82E;color:#fff;border-radius:8px;padding:1px 7px">½</b> · no-show <b style="background:#E05A4B;color:#fff;border-radius:8px;padding:1px 7px">0</b></span>
+</div>
+</div>
+
+
+
+
+<!-- ======================= 04c SCREEN FLOWCHART ======================= -->
+<div class="label">04c · Logic + artifact: the algorithm with the real screens</div>
+<div class="frame" id="f04c" style="height:1240px"><div class="pad">
+  <div class="kick">Logic · screen flow</div>
+  <h1>The same algorithm, screen by screen</h1>
+</div>
+<svg class="ov" viewBox="0 0 1600 1240"><defs><marker id="fb" markerWidth="11" markerHeight="11" refX="9" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L11,5.5 L0,11 z" fill="#0E1116"/></marker></defs><text x="165" y="178" font-size="15" font-weight="700" text-anchor="middle" fill="#8a919b" letter-spacing="1">1 · GET IN</text><text x="560" y="178" font-size="15" font-weight="700" text-anchor="middle" fill="#8a919b" letter-spacing="1">2 · CHOOSE A PLAN</text><text x="1040" y="178" font-size="15" font-weight="700" text-anchor="middle" fill="#8a919b" letter-spacing="1">3 · SHOW UP</text><text x="1440" y="178" font-size="15" font-weight="700" text-anchor="middle" fill="#8a919b" letter-spacing="1">4 · RATE & SCORE</text><line x1="330" y1="190" x2="330" y2="1130" stroke="#e6e8eb" stroke-width="2" stroke-dasharray="6 6"/><line x1="800" y1="190" x2="800" y2="1130" stroke="#e6e8eb" stroke-width="2" stroke-dasharray="6 6"/><line x1="1300" y1="190" x2="1300" y2="1130" stroke="#e6e8eb" stroke-width="2" stroke-dasharray="6 6"/><rect x="80.0" y="204.0" width="170" height="42" rx="21.0" fill="#0E1116" stroke="#0E1116" stroke-width="2.5"/><text x="165" y="229.7" font-size="13.5" font-weight="700" text-anchor="middle" fill="#D6F93C">App opens</text><polyline points="165,246 165,280" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><polygon points="165,282.0 250.0,322 165,362.0 80.0,322" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="165" y="318.9" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0E1116">First time</text><text x="165" y="333.9" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0E1116">on MOVE!?</text><polyline points="250,322 300,322 300,300 433,300" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><text x="272" y="314.2" font-size="12" font-weight="700" text-anchor="middle" fill="#B23A2E">no</text><polyline points="165,362 165,390" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><text x="178" y="382.2" font-size="12" font-weight="700" text-anchor="start" fill="#5E7A00">yes</text><rect x="96.0" y="391" width="138" height="229" rx="16" fill="#0E1116"/><clipPath id="c01"><rect x="100.0" y="395" width="130" height="221" rx="12"/></clipPath><image href="screens/01-welcome.png" x="100.0" y="395" width="130" height="221" clip-path="url(#c01)" preserveAspectRatio="xMidYMin slice"/><text x="165" y="638.5" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">Welcome</text><polyline points="165,640 165,666" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><rect x="96.0" y="666" width="138" height="229" rx="16" fill="#0E1116"/><clipPath id="c02"><rect x="100.0" y="670" width="130" height="221" rx="12"/></clipPath><image href="screens/02-signup.png" x="100.0" y="670" width="130" height="221" clip-path="url(#c02)" preserveAspectRatio="xMidYMin slice"/><text x="165" y="913.5" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">Sign up + ID</text><polyline points="165,914 165,933" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><polygon points="165,933.0 250.0,973 165,1013.0 80.0,973" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="165" y="977.4" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0E1116">ID verified?</text><polyline points="80,973 55,973 55,780 98,780" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><text x="20" y="1019.2" font-size="12" font-weight="700" text-anchor="start" fill="#B23A2E">no: retry</text><polyline points="165,1013 165,1046" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><text x="178" y="1036.2" font-size="12" font-weight="700" text-anchor="start" fill="#5E7A00">yes</text><circle cx="165" cy="1064" r="16" fill="#D6F93C" stroke="#0E1116" stroke-width="2.5"/><text x="165" y="1068.9" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">A</text><circle cx="500" cy="215" r="16" fill="#D6F93C" stroke="#0E1116" stroke-width="2.5"/><text x="500" y="219.9" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">A</text><polyline points="500,231 500,248" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><rect x="431.0" y="248" width="138" height="229" rx="16" fill="#0E1116"/><clipPath id="c03"><rect x="435.0" y="252" width="130" height="221" rx="12"/></clipPath><image href="screens/03-tonight.png" x="435.0" y="252" width="130" height="221" clip-path="url(#c03)" preserveAspectRatio="xMidYMin slice"/><text x="500" y="495.6" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">Tonight</text><polyline points="500,497 500,518" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><polygon points="500,520.0 585.0,560 500,600.0 415.0,560" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="500" y="564.4" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0E1116">A plan fits me?</text><polyline points="585,560 622,560" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><text x="603" y="552.2" font-size="12" font-weight="700" text-anchor="middle" fill="#B23A2E">no</text><rect x="621.0" y="446" width="138" height="229" rx="16" fill="#0E1116"/><clipPath id="c09"><rect x="625.0" y="450" width="130" height="221" rx="12"/></clipPath><image href="screens/09-post.png" x="625.0" y="450" width="130" height="221" clip-path="url(#c09)" preserveAspectRatio="xMidYMin slice"/><text x="690" y="693.5" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">Post a plan</text><polyline points="690,695 690,718" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><rect x="621.0" y="718" width="138" height="229" rx="16" fill="#0E1116"/><clipPath id="c10"><rect x="625.0" y="722" width="130" height="221" rx="12"/></clipPath><image href="screens/10-hosting.png" x="625.0" y="722" width="130" height="221" clip-path="url(#c10)" preserveAspectRatio="xMidYMin slice"/><text x="690" y="965.5" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">Hosting</text><polyline points="690,967 690,1003" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><circle cx="690" cy="1021" r="16" fill="#D6F93C" stroke="#0E1116" stroke-width="2.5"/><text x="690" y="1025.9" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">B</text><polyline points="500,600 500,623" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><text x="513" y="616.2" font-size="12" font-weight="700" text-anchor="start" fill="#5E7A00">yes</text><rect x="431.0" y="623" width="138" height="229" rx="16" fill="#0E1116"/><clipPath id="c04"><rect x="435.0" y="627" width="130" height="221" rx="12"/></clipPath><image href="screens/04-plan.png" x="435.0" y="627" width="130" height="221" clip-path="url(#c04)" preserveAspectRatio="xMidYMin slice"/><text x="500" y="870.5" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">Plan page</text><polyline points="500,872 500,895" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><polygon points="500,895.0 585.0,935 500,975.0 415.0,935" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="500" y="931.9" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0E1116">Reliable host</text><text x="500" y="946.9" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0E1116">&amp; spots left?</text><polyline points="415,935 370,935 370,380 431,380" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><text x="362" y="657.0" font-size="12" font-weight="700" text-anchor="end" fill="#B23A2E">no: pick</text><text x="362" y="671.4" font-size="12" font-weight="700" text-anchor="end" fill="#B23A2E">another</text><polyline points="500,975 500,1003" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><text x="513" y="994.2" font-size="12" font-weight="700" text-anchor="start" fill="#5E7A00">yes</text><circle cx="500" cy="1021" r="16" fill="#D6F93C" stroke="#0E1116" stroke-width="2.5"/><text x="500" y="1025.9" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">B</text><circle cx="960" cy="215" r="16" fill="#D6F93C" stroke="#0E1116" stroke-width="2.5"/><text x="960" y="219.9" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">B</text><polyline points="960,231 960,248" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><rect x="891.0" y="248" width="138" height="229" rx="16" fill="#0E1116"/><clipPath id="c05"><rect x="895.0" y="252" width="130" height="221" rx="12"/></clipPath><image href="screens/05-joined.png" x="895.0" y="252" width="130" height="221" clip-path="url(#c05)" preserveAspectRatio="xMidYMin slice"/><text x="960" y="495.6" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">You&#x27;re in</text><polyline points="960,497 960,518" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><polygon points="960,520.0 1045.0,560 960,600.0 875.0,560" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="960" y="556.9" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0E1116">Can still</text><text x="960" y="571.9" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0E1116">make it?</text><polyline points="1045,560 1082,560" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><text x="1062" y="552.2" font-size="12" font-weight="700" text-anchor="middle" fill="#B23A2E">no</text><polygon points="1170,522.0 1255.0,560 1170,598.0 1085.0,560" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="1170" y="556.9" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0E1116">Cancel ≥ 2 h</text><text x="1170" y="571.9" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0E1116">before start?</text><polyline points="1170,598 1170,628" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><text x="1183" y="618.2" font-size="12" font-weight="700" text-anchor="start" fill="#5E7A00">yes</text><rect x="1110.0" y="631.0" width="120" height="38" rx="19.0" fill="#fff" stroke="#0E1116" stroke-width="2.5"/><text x="1170" y="654.7" font-size="13.5" font-weight="700" text-anchor="middle" fill="#0E1116">No effect</text><polyline points="1255,560 1275,560 1275,730 1237,730" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><text x="1283" y="654.2" font-size="12" font-weight="700" text-anchor="start" fill="#B23A2E">no</text><rect x="1105.0" y="711.0" width="130" height="38" rx="19.0" fill="#FFF4D9" stroke="#0E1116" stroke-width="2.5"/><text x="1170" y="734.7" font-size="13.5" font-weight="700" text-anchor="middle" fill="#0E1116">Late cancel</text><rect x="1152" y="753" width="36" height="22" rx="11" fill="#E0A82E"/><text x="1170" y="768.4" font-size="12.5" font-weight="700" text-anchor="middle" fill="#fff">½</text><polyline points="960,600 960,623" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><text x="973" y="616.2" font-size="12" font-weight="700" text-anchor="start" fill="#5E7A00">yes</text><polygon points="960,623.0 1045.0,663 960,703.0 875.0,663" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="960" y="659.9" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0E1116">Check-in open?</text><text x="960" y="674.9" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0E1116">(30 min before)</text><polyline points="875,663 835,663 835,560 873,560" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><text x="829" y="616.2" font-size="12" font-weight="700" text-anchor="end" fill="#B23A2E">no: wait</text><polyline points="960,703 960,726" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><text x="973" y="719.2" font-size="12" font-weight="700" text-anchor="start" fill="#5E7A00">yes</text><rect x="891.0" y="726" width="138" height="229" rx="16" fill="#0E1116"/><clipPath id="c06"><rect x="895.0" y="730" width="130" height="221" rx="12"/></clipPath><image href="screens/06-checkin.png" x="895.0" y="730" width="130" height="221" clip-path="url(#c06)" preserveAspectRatio="xMidYMin slice"/><text x="960" y="973.5" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">Check in</text><polyline points="960,975 960,995" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><polygon points="960,995.0 1045.0,1035 960,1075.0 875.0,1035" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="960" y="1031.9" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0E1116">Tapped</text><text x="960" y="1046.9" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0E1116">“I&#x27;m here”?</text><polyline points="1045,1035 1103,1035" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><text x="1072" y="1027.2" font-size="12" font-weight="700" text-anchor="middle" fill="#B23A2E">no</text><rect x="1105.0" y="1016.0" width="130" height="38" rx="19.0" fill="#FDE8E5" stroke="#0E1116" stroke-width="2.5"/><text x="1170" y="1039.7" font-size="13.5" font-weight="700" text-anchor="middle" fill="#0E1116">No-show</text><rect x="1152" y="1058" width="36" height="22" rx="11" fill="#E05A4B"/><text x="1170" y="1073.4" font-size="12.5" font-weight="700" text-anchor="middle" fill="#fff">0</text><polyline points="960,1075 960,1096" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><text x="973" y="1090.2" font-size="12" font-weight="700" text-anchor="start" fill="#5E7A00">yes</text><circle cx="960" cy="1112" r="16" fill="#D6F93C" stroke="#0E1116" stroke-width="2.5"/><text x="960" y="1116.9" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">C</text><circle cx="1420" cy="215" r="16" fill="#D6F93C" stroke="#0E1116" stroke-width="2.5"/><text x="1420" y="219.9" font-size="14" font-weight="700" text-anchor="middle" fill="#0E1116">C</text><polyline points="1420,231 1420,248" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><rect x="1351.0" y="248" width="138" height="229" rx="16" fill="#0E1116"/><clipPath id="c07"><rect x="1355.0" y="252" width="130" height="221" rx="12"/></clipPath><image href="screens/07-rate.png" x="1355.0" y="252" width="130" height="221" clip-path="url(#c07)" preserveAspectRatio="xMidYMin slice"/><text x="1420" y="495.6" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">Rate who came</text><polyline points="1420,497 1420,518" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><polygon points="1420,520.0 1505.0,560 1420,600.0 1335.0,560" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2.5"/><text x="1420" y="556.9" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0E1116">Rated both</text><text x="1420" y="571.9" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0E1116">ways?</text><polyline points="1505,560 1545,560 1545,362 1489,362" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><text x="1528" y="550.2" font-size="12" font-weight="700" text-anchor="middle" fill="#B23A2E">no: wait</text><polyline points="1420,600 1420,623" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><text x="1408" y="616.2" font-size="12" font-weight="700" text-anchor="end" fill="#5E7A00">yes</text><rect x="1442" y="600" width="138" height="24" rx="12" fill="#D6F93C" stroke="#0E1116" stroke-width="1.5"/><text x="1511" y="616.2" font-size="12" font-weight="700" text-anchor="middle" fill="#0E1116">completed ✓ · 1</text><rect x="1351.0" y="623" width="138" height="229" rx="16" fill="#0E1116"/><clipPath id="c08"><rect x="1355.0" y="627" width="130" height="221" rx="12"/></clipPath><image href="screens/08-score.png" x="1355.0" y="627" width="130" height="221" clip-path="url(#c08)" preserveAspectRatio="xMidYMin slice"/><text x="1420" y="870.5" font-size="13" font-weight="700" text-anchor="middle" fill="#0E1116">My score 65 → 73</text><polyline points="1420,872 1420,900" fill="none" stroke="#0E1116" stroke-width="2.2" marker-end="url(#fb)"/><rect x="1325.0" y="901.0" width="190" height="42" rx="21.0" fill="#0E1116" stroke="#0E1116" stroke-width="2.5"/><text x="1420" y="926.7" font-size="13.5" font-weight="700" text-anchor="middle" fill="#D6F93C">Next plan → Tonight</text></svg>
+<div style="position:absolute;left:64px;right:64px;top:1170px;display:flex;gap:26px;align-items:center;font-size:14px;color:#2c3138">
+  <span>Same algorithm as 04b: every step is the real screen.</span>
+  <span style="display:flex;align-items:center;gap:8px"><svg width="46" height="26"><polygon points="23,1 45,13 23,25 1,13" fill="#F3FBD2" stroke="#5E7A00" stroke-width="2"/></svg>decision</span>
+  <span style="display:flex;align-items:center;gap:8px"><svg width="26" height="26"><circle cx="13" cy="13" r="11" fill="#D6F93C" stroke="#0E1116" stroke-width="2"/><text x="13" y="17.5" font-size="12" font-weight="700" text-anchor="middle">A</text></svg>continues in next column</span>
+  <span style="margin-left:auto"><b>Score effect:</b> showed up <b style="background:#0E1116;color:#D6F93C;border-radius:8px;padding:1px 7px">1</b> · late cancel <b style="background:#E0A82E;color:#fff;border-radius:8px;padding:1px 7px">½</b> · no-show <b style="background:#E05A4B;color:#fff;border-radius:8px;padding:1px 7px">0</b></span>
+</div>
+</div>
+
+<!-- ======================= 05 ALL WIREFRAMES ======================= -->
+<div class="label">05 · Artifact: wireframes of the whole journey (low-fi, before code)</div>
+<div class="frame" id="f05" style="height:1080px"><div class="pad">
+  <div class="kick">Artifact · wireframes</div>
+  <h1>Ten screens, sketched before any code</h1>
+</div>
+<div class="tag" style="left:64px;top:176px">Ana joins a plan</div>
+<!-- row 1: welcome signup tonight plan joined -->
+<div class="wf" style="left:64px;top:205px">
+  <div class="bar"><div class="lg"></div>MOVE!</div>
+  <div class="hh">Meet people.<br>Right now.</div><div class="ln" style="width:90%"></div><div class="ln" style="width:70%"></div>
+  <div class="cd"><span class="ico"></span>Plans starting soon</div><div class="cd"><span class="ico"></span>Everyone ID-verified</div><div class="cd"><span class="ico"></span>See who shows up</div>
+  <div class="foot"><div class="btn">Get started</div></div>
+</div>
+<div class="wf" style="left:364px;top:205px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!</div>
+  <div class="h">Join MOVE!</div><div class="lb">First name</div><div class="fld">Ana</div><div class="lb">Neighbourhood</div><div class="fld">Poblenou ▾</div>
+  <div class="cd"><b>ID check</b> <span style="float:right;font-size:9px">demo</span><br>☐ I agree<br><div class="btn g" style="margin-top:4px">Verify my ID</div></div>
+  <div class="foot"><div class="btn">Continue</div></div>
+</div>
+<div class="wf" style="left:664px;top:205px">
+  <div class="bar"><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h" style="font-size:12px;color:#888">STARTING IN THE NEXT 3 H</div>
+  <div class="chips"><span class="on">All</span><span>Sport</span><span>Drinks</span><span>Walk</span></div>
+  <div class="cd"><div class="r">84</div><b>Ping-pong</b><br>in 40 min · Poblenou</div>
+  <div class="cd"><div class="r">73</div><b>Sunset walk</b><br>in 1 h · Gràcia</div>
+  <div class="cd"><div class="r">84</div><b>Padel 2 v 2</b><br>in 1 h 50 · Poblenou</div>
+  <div class="tabs"><b>Tonight</b><span>＋ Post</span><span>My score</span></div>
+</div>
+<div class="wf" style="left:964px;top:205px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">Padel 2 v 2</div>
+  <div class="cd">🕢 20:30 · in 1 h 50<br>📍 Club Poblenou<br>👥 2 of 4 going</div>
+  <div class="cd" style="min-height:52px"><div class="r" style="width:34px;height:34px">84</div><b>Host: Marta</b><br>showed up 19 of 20</div>
+  <div class="p"><div class="av"></div>Marta (host)</div><div class="p"><div class="av"></div>Ana</div>
+  <div class="btn" style="margin-top:8px">Join plan</div>
+  <div class="tabs"><span>Tonight</span><span>＋ Post</span><span>My score</span></div>
+</div>
+<div class="wf" style="left:1264px;top:205px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">Padel 2 v 2</div><div class="ln"></div><div class="ln" style="width:60%"></div>
+  <div class="cd" style="border-width:2.5px"><b>You're in ✓</b><br>reminder 1 h before · cancel &gt; 2 h before</div>
+  <div class="btn off">Check-in opens 20:00</div>
+  <div class="btn g">Cancel</div>
+  <div class="tabs"><span>Tonight</span><span>＋ Post</span><span>My score</span></div>
+</div>
+<!-- row 2 -->
+<div class="tag" style="left:64px;top:626px">Ana shows up and rates</div>
+<div class="tag" style="left:964px;top:626px">Or: Ana hosts her own plan</div>
+<div class="wf" style="left:64px;top:655px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">Padel 2 v 2</div>
+  <div class="cd"><b>You're in ✓</b></div><div class="ln"></div><div class="ln" style="width:70%"></div>
+  <div class="btn" style="margin-top:14px">📍 I'm here: check in</div>
+  <div class="btn g">Cancel (late)</div>
+  <div class="tabs"><span>Tonight</span><span>＋ Post</span><span>My score</span></div>
+</div>
+<div class="wf" style="left:364px;top:655px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">How was it?</div>
+  <div class="p"><div class="av"></div>Marta<span class="seg">showed ✓ | no-show</span></div><div class="st">★★★★★</div>
+  <div class="p"><div class="av"></div>Ana<span class="seg">showed ✓ | no-show</span></div><div class="st">★★★★☆</div>
+  <div class="p"><div class="av"></div>Sam<span class="seg">showed | no-show ✓</span></div>
+  <div class="foot"><div class="btn">Send ratings</div></div>
+</div>
+<div class="wf" style="left:664px;top:655px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">73</div></div>
+  <div class="h">My show-up score</div>
+  <div class="bigr">73</div><div style="text-align:center;font-size:11px">was 65 → now 73 ▲</div>
+  <div class="g2" style="margin-top:6px"><div class="cd">showed up<br><b>1 of 1</b></div><div class="cd">ratings<br><b>4.5 ★</b></div></div>
+  <div class="btn g">Find another plan</div>
+  <div class="tabs"><span>Tonight</span><span>＋ Post</span><b>My score</b></div>
+</div>
+<div class="wf" style="left:964px;top:655px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">Post a plan</div>
+  <div class="lb">What</div><div class="fld">Sunset walk</div>
+  <div class="lb">Starts</div><div class="chips"><span>30 min</span><span class="on">1 h</span><span>2 h</span><span>3 h</span></div>
+  <div class="lb">Where</div><div class="fld">Bogatell beach</div><div class="lb">People: 4</div><div class="ln"></div>
+  <div class="btn">Publish plan</div>
+  <div class="tabs"><span>Tonight</span><b>＋ Post</b><span>My score</span></div>
+</div>
+<div class="wf" style="left:1264px;top:655px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">Sunset walk</div>
+  <div class="cd">🕢 in 1 h · 📍 Bogatell<br>👥 3 of 4 going</div>
+  <div class="p"><div class="av"></div>You (host)</div><div class="p"><div class="av"></div>Marta <span class="seg">joined</span></div><div class="p"><div class="av"></div>Sam <span class="seg">joined</span></div>
+  <div class="cd"><b>You're hosting ✓</b></div>
+  <div class="tabs"><span>Tonight</span><span>＋ Post</span><span>My score</span></div>
+</div>
+<svg class="ov" viewBox="0 0 1600 1080"><g font-size="30" font-weight="700" fill="#0E1116" text-anchor="middle">
+  <text x="331" y="412">→</text><text x="631" y="412">→</text><text x="931" y="412">→</text><text x="1231" y="412">→</text>
+  <text x="331" y="862">→</text><text x="631" y="862">→</text><text x="1231" y="862">→</text></g></svg>
+</div>
+
+<!-- ======================= 06–10 STAGES: WIREFRAME → SCREEN ======================= -->
+<!-- helper layout per frame: two pairs. pair A wf@120 screen@412 · pair B wf@876 screen@1168 -->
+
+<div class="label">06 · Artifact: stage 1–2, open the app and sign up</div>
+<div class="frame" id="f06" style="height:920px"><div class="pad">
+  <div class="kick">Artifact · stages 1–2</div>
+  <h1>First thing Ana sees, then one minute to sign up</h1>
+</div>
+<div class="stage" style="left:160px;top:180px">1 · Open the app</div><div class="stage" style="left:916px;top:180px">2 · Sign up</div>
+<div class="tag" style="left:160px;top:226px">wireframe</div><div class="tag" style="left:452px;top:226px">real screen</div>
+<div class="tag" style="left:916px;top:226px">wireframe</div><div class="tag" style="left:1208px;top:226px">real screen</div>
+<div class="wf" style="left:160px;top:250px">
+  <div class="bar"><div class="lg"></div>MOVE!</div>
+  <div class="hh">Meet people.<br>Right now.</div><div class="ln" style="width:90%"></div><div class="ln" style="width:70%"></div>
+  <div class="cd"><span class="ico"></span>Plans starting soon</div><div class="cd"><span class="ico"></span>Everyone ID-verified</div><div class="cd"><span class="ico"></span>See who shows up</div>
+  <div class="foot"><div class="btn">Get started</div></div>
+</div>
+<div class="arrow" style="left:402px;top:420px">→</div>
+<div class="phone" style="left:452px;top:250px"><img src="screens/01-welcome.png"></div>
+<div class="wf" style="left:916px;top:250px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!</div>
+  <div class="h">Join MOVE!</div><div class="lb">First name</div><div class="fld">Ana</div><div class="lb">Neighbourhood</div><div class="fld">Poblenou ▾</div>
+  <div class="cd"><b>ID check</b><br>☐ I agree<br><div class="btn g" style="margin-top:4px">Verify my ID</div></div>
+  <div class="foot"><div class="btn">Continue</div></div>
+</div>
+<div class="arrow" style="left:1158px;top:420px">→</div>
+<div class="phone" style="left:1208px;top:250px"><img src="screens/02-signup.png"></div>
+<div class="say" style="left:160px;top:675px;width:524px"><b>Ana does</b>opens the link, reads three lines, taps <i>Get started</i><br><b style="margin-top:8px">Ana thinks</b><i>"OK, not dating: plans tonight, real people."</i><br><span class="backnote">first screen every new user sees · no back here</span></div>
+<div class="say" style="left:916px;top:675px;width:524px"><b>Ana does</b>name, neighbourhood, agrees, verifies, continues<br><b style="margin-top:8px">Ana thinks</b><i>"Why ID? Oh: so nobody is fake."</i><br><span class="backnote">← / Android back → Welcome</span></div>
+</div>
+
+<div class="label">07 · Artifact: stage 3–4, find a plan and join</div>
+<div class="frame" id="f07" style="height:920px"><div class="pad">
+  <div class="kick">Artifact · stages 3–4</div>
+  <h1>Pick by who will actually show up</h1>
+</div>
+<div class="stage" style="left:160px;top:180px">3 · Find a plan</div><div class="stage" style="left:916px;top:180px">4 · Decide &amp; join</div>
+<div class="tag" style="left:160px;top:226px">wireframe</div><div class="tag" style="left:452px;top:226px">real screen</div>
+<div class="tag" style="left:916px;top:226px">wireframe</div><div class="tag" style="left:1208px;top:226px">real screen</div>
+<div class="wf" style="left:160px;top:250px">
+  <div class="bar"><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h" style="font-size:12px;color:#888">STARTING IN THE NEXT 3 H</div>
+  <div class="chips"><span class="on">All</span><span>Sport</span><span>Drinks</span><span>Walk</span></div>
+  <div class="cd"><div class="r">84</div><b>Ping-pong</b><br>in 40 min · Poblenou</div>
+  <div class="cd"><div class="r">73</div><b>Sunset walk</b><br>in 1 h · Gràcia</div>
+  <div class="cd"><div class="r">84</div><b>Padel 2 v 2</b><br>in 1 h 50 · Poblenou</div>
+  <div class="tabs"><b>Tonight</b><span>＋ Post</span><span>My score</span></div>
+</div>
+<div class="arrow" style="left:402px;top:420px">→</div>
+<div class="phone" style="left:452px;top:250px"><img src="screens/03-tonight.png"></div>
+<div class="wf" style="left:916px;top:250px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">Padel 2 v 2</div>
+  <div class="cd">🕢 20:30 · in 1 h 50<br>📍 Club Poblenou<br>👥 2 of 4 going</div>
+  <div class="cd" style="min-height:52px"><div class="r" style="width:34px;height:34px">84</div><b>Host: Marta</b><br>showed up 19 of 20</div>
+  <div class="p"><div class="av"></div>Marta (host)</div><div class="p"><div class="av"></div>Ana</div>
+  <div class="btn" style="margin-top:8px">Join plan</div>
+  <div class="tabs"><span>Tonight</span><span>＋ Post</span><span>My score</span></div>
+</div>
+<div class="arrow" style="left:1158px;top:420px">→</div>
+<div class="phone" style="left:1208px;top:250px"><img src="screens/04-plan.png"></div>
+<div class="say" style="left:160px;top:675px;width:524px"><b>Ana does</b>scrolls, filters Sport, opens Padel<br><b style="margin-top:8px">Ana thinks</b><i>"84 vs 47: I'll skip Leo's run."</i><br><span class="backnote">home screen · tabs: Tonight · Post · My score</span></div>
+<div class="say" style="left:916px;top:675px;width:524px"><b>Ana does</b>reads "showed up 19 of 20", sees who's going, taps <i>Join</i><br><b style="margin-top:8px">Ana thinks</b><i>"Marta always comes. I'm in."</i><br><span class="backnote">← / Android back → Tonight</span></div>
+</div>
+
+<div class="label">08 · Artifact: stage 4–5, get ready and show up</div>
+<div class="frame" id="f08" style="height:920px"><div class="pad">
+  <div class="kick">Artifact · stages 4–5</div>
+  <h1>A fair way out, and one tap when you arrive</h1>
+</div>
+<div class="stage" style="left:160px;top:180px">4 · You're in</div><div class="stage" style="left:916px;top:180px">5 · Show up</div>
+<div class="tag" style="left:160px;top:226px">wireframe</div><div class="tag" style="left:452px;top:226px">real screen</div>
+<div class="tag" style="left:916px;top:226px">wireframe</div><div class="tag" style="left:1208px;top:226px">real screen</div>
+<div class="wf" style="left:160px;top:250px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">Padel 2 v 2</div><div class="ln"></div><div class="ln" style="width:60%"></div>
+  <div class="cd" style="border-width:2.5px"><b>You're in ✓</b><br>reminder 1 h before · cancel &gt; 2 h before</div>
+  <div class="btn off">Check-in opens 20:00</div><div class="btn g">Cancel</div>
+  <div class="tabs"><span>Tonight</span><span>＋ Post</span><span>My score</span></div>
+</div>
+<div class="arrow" style="left:402px;top:420px">→</div>
+<div class="phone" style="left:452px;top:250px"><img src="screens/05-joined.png"></div>
+<div class="wf" style="left:916px;top:250px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">Padel 2 v 2</div>
+  <div class="cd"><b>You're in ✓</b></div><div class="ln"></div><div class="ln" style="width:70%"></div>
+  <div class="btn" style="margin-top:14px">📍 I'm here: check in</div><div class="btn g">Cancel (late)</div>
+  <div class="tabs"><span>Tonight</span><span>＋ Post</span><span>My score</span></div>
+</div>
+<div class="arrow" style="left:1158px;top:420px">→</div>
+<div class="phone" style="left:1208px;top:250px"><img src="screens/06-checkin.png"></div>
+<div class="say" style="left:160px;top:675px;width:524px"><b>Ana does</b>waits; could cancel early without losing points<br><b style="margin-top:8px">Ana thinks</b><i>"Good, I won't be punished if work runs late."</i><br><span class="backnote">← / Android back → Tonight · the plan stays in "Your plans"</span></div>
+<div class="say" style="left:916px;top:675px;width:524px"><b>Ana does</b>arrives, taps <i>I'm here</i> (in the test: "Jump to start time")<br><b style="margin-top:8px">Ana thinks</b><i>"They're here too. Relief."</i><br><span class="backnote">← / Android back → Tonight</span></div>
+</div>
+
+<div class="label">09 · Artifact: stage 6–7, rate and come back</div>
+<div class="frame" id="f09" style="height:920px"><div class="pad">
+  <div class="kick">Artifact · stages 6–7</div>
+  <h1>Showing up pays off, and Ana can see it</h1>
+</div>
+<div class="stage" style="left:160px;top:180px">6 · Rate</div><div class="stage" style="left:916px;top:180px">7 · Come back</div>
+<div class="tag" style="left:160px;top:226px">wireframe</div><div class="tag" style="left:452px;top:226px">real screen</div>
+<div class="tag" style="left:916px;top:226px">wireframe</div><div class="tag" style="left:1208px;top:226px">real screen</div>
+<div class="wf" style="left:160px;top:250px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">How was it?</div>
+  <div class="p"><div class="av"></div>Marta<span class="seg">showed ✓ | no-show</span></div><div class="st">★★★★★</div>
+  <div class="p"><div class="av"></div>Ana<span class="seg">showed ✓ | no-show</span></div><div class="st">★★★★☆</div>
+  <div class="p"><div class="av"></div>Sam<span class="seg">showed | no-show ✓</span></div>
+  <div class="foot"><div class="btn">Send ratings</div></div>
+</div>
+<div class="arrow" style="left:402px;top:420px">→</div>
+<div class="phone" style="left:452px;top:250px"><img src="screens/07-rate.png"></div>
+<div class="wf" style="left:916px;top:250px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">73</div></div>
+  <div class="h">My show-up score</div>
+  <div class="bigr">73</div><div style="text-align:center;font-size:11px">was 65 → now 73 ▲</div>
+  <div class="g2" style="margin-top:6px"><div class="cd">showed up<br><b>1 of 1</b></div><div class="cd">ratings<br><b>4.5 ★</b></div></div>
+  <div class="btn g">Find another plan</div>
+  <div class="tabs"><span>Tonight</span><span>＋ Post</span><b>My score</b></div>
+</div>
+<div class="arrow" style="left:1158px;top:420px">→</div>
+<div class="phone" style="left:1208px;top:250px"><img src="screens/08-score.png"></div>
+<div class="say" style="left:160px;top:675px;width:524px"><b>Ana does</b>marks who came, one tap of stars each<br><b style="margin-top:8px">Ana thinks</b><i>"A no-show hurts their score, not mine: fair."</i><br><span class="backnote">← / Android back → the plan</span></div>
+<div class="say" style="left:916px;top:675px;width:524px"><b>Ana does</b>sees 65 → 73, taps <i>Find another plan</i><br><b style="margin-top:8px">Ana thinks</b><i>"Next time people will trust me faster."</i><br><span class="backnote">back skips the sent form → Tonight</span></div>
+</div>
+
+<div class="label">10 · Artifact: the other path, Ana hosts her own plan</div>
+<div class="frame" id="f10" style="height:920px"><div class="pad">
+  <div class="kick">Artifact · host journey</div>
+  <h1>Nothing fits? Post a plan in four fields</h1>
+</div>
+<div class="stage" style="left:160px;top:180px">Post a plan</div><div class="stage" style="left:916px;top:180px">People join</div>
+<div class="tag" style="left:160px;top:226px">wireframe</div><div class="tag" style="left:452px;top:226px">real screen</div>
+<div class="tag" style="left:916px;top:226px">wireframe</div><div class="tag" style="left:1208px;top:226px">real screen</div>
+<div class="wf" style="left:160px;top:250px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">Post a plan</div>
+  <div class="lb">What</div><div class="fld">Sunset walk</div>
+  <div class="lb">Starts</div><div class="chips"><span>30 min</span><span class="on">1 h</span><span>2 h</span><span>3 h</span></div>
+  <div class="lb">Where</div><div class="fld">Bogatell beach</div><div class="lb">People: 4</div><div class="ln"></div>
+  <div class="btn">Publish plan</div>
+  <div class="tabs"><span>Tonight</span><b>＋ Post</b><span>My score</span></div>
+</div>
+<div class="arrow" style="left:402px;top:420px">→</div>
+<div class="phone" style="left:452px;top:250px"><img src="screens/09-post.png"></div>
+<div class="wf" style="left:916px;top:250px">
+  <div class="bar"><div class="bk">←</div><div class="lg"></div>MOVE!<div class="ring">65</div></div>
+  <div class="h">Sunset walk</div>
+  <div class="cd">🕢 in 1 h · 📍 Bogatell<br>👥 3 of 4 going</div>
+  <div class="p"><div class="av"></div>You (host)</div><div class="p"><div class="av"></div>Marta <span class="seg">joined</span></div><div class="p"><div class="av"></div>Sam <span class="seg">joined</span></div>
+  <div class="cd"><b>You're hosting ✓</b></div>
+  <div class="tabs"><span>Tonight</span><span>＋ Post</span><span>My score</span></div>
+</div>
+<div class="arrow" style="left:1158px;top:420px">→</div>
+<div class="phone" style="left:1208px;top:250px"><img src="screens/10-hosting.png"></div>
+<div class="say" style="left:160px;top:675px;width:524px"><b>Ana does</b>what, when, where, how many: publish<br><b style="margin-top:8px">Ana thinks</b><i>"Easier than a WhatsApp poll."</i><br><span class="backnote">← / Android back → previous screen</span></div>
+<div class="say" style="left:916px;top:675px;width:524px"><b>Ana does</b>watches two neighbours join within seconds<br><b style="margin-top:8px">Ana thinks</b><i>"People actually want to come."</i><br><span class="backnote">← / Android back → Post · tab Tonight → home</span></div>
+</div>
+
+<!-- ======================= 11 TEST ======================= -->
+<div class="label">11 · Test: what we ask real users on Monday</div>
+<div class="frame dark" id="f11" style="height:880px"><div class="pad">
+  <div class="kick">Test</div>
+  <h1>Four tasks that walk the whole journey</h1>
+</div>
+<div style="position:absolute;left:64px;right:64px;top:220px;display:grid;grid-template-columns:repeat(4,1fr);gap:20px">
+  <div class="box dk" style="position:relative;border:1.5px solid #2A313C;height:240px"><div class="big" style="color:var(--lime);font-size:48px">0</div><div class="t" style="margin-top:10px">Open the app. What is it for?</div><div class="cap" style="color:#9DA5B0;font-size:15px">stage 1 · pass: says "plans tonight with reliable people" from the welcome screen</div></div>
+  <div class="box dk" style="position:relative;border:1.5px solid #2A313C;height:240px"><div class="big" style="color:var(--lime);font-size:48px">1</div><div class="t" style="margin-top:10px">Find a plan you'd go to and join it</div><div class="cap" style="color:#9DA5B0;font-size:15px">stages 2–4 · pass: "You're in ✓" ≤ 2 min · watch: do they read the score? do they use back?</div></div>
+  <div class="box dk" style="position:relative;border:1.5px solid #2A313C;height:240px"><div class="big" style="color:var(--lime);font-size:48px">2</div><div class="t" style="margin-top:10px">Post your own plan for later</div><div class="cap" style="color:#9DA5B0;font-size:15px">host path · pass: published ≤ 2 min · watch: which field slows them?</div></div>
+  <div class="box dk" style="position:relative;border:1.5px solid #2A313C;height:240px"><div class="big" style="color:var(--lime);font-size:48px">3</div><div class="t" style="margin-top:10px">You've arrived: check in, rate, find your score</div><div class="cap" style="color:#9DA5B0;font-size:15px">stages 5–7 · pass: reads "65 → ~73" ≤ 3 min · watch: do they get why?</div></div>
+</div>
+<div class="box dk" style="left:64px;top:510px;width:860px;height:300px;border:1.5px solid #2A313C">
+  <div class="t" style="color:var(--lime)">Also check, from the review</div>
+  <div style="font-size:19px;line-height:1.7">☐ Welcome screen understood without help<br>☐ Tester finds the ← button on their own<br>☐ Android back button behaves like ←<br>☐ Nobody gets stuck on a screen with no way out</div>
+</div>
+<div class="box dk" style="left:980px;top:510px;width:556px;height:300px;border:1.5px solid #D6F93C">
+  <div class="t" style="color:var(--lime)">Targets</div>
+  <div style="font-size:19px;line-height:1.7">≥ <b>4 of 5</b> finish all tasks<br>median ≤ <b>6 min</b> in total<br>≥ <b>3 of 5</b> mention the score unprompted<br><span style="color:#9DA5B0;font-size:16px">then ask: 1–5, would you use it next week?</span></div>
+</div>
+</div>
+</body></html>
