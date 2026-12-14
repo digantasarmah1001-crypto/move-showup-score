@@ -55,11 +55,11 @@ ok(true, "the join is saved in the database (still there after a reload)");
 // ---- person B: separate account sees A going, but not A's own plans ----
 const B = await newPhone();
 await signUp(B, accounts[1], "Bea");
-await B.page.goto(BASE + `plan?id=${PADEL}`);
+await B.page.goto(BASE + `plan/?id=${PADEL}`);
 await B.page.getByText("Alex").first().waitFor({ timeout: 15000 });
 ok(true, "B sees Alex in Padel's 'Who's going' (shared data)");
-await B.t("tab-plans").click().catch(async () => { await B.page.goto(BASE + "plans"); });
-await B.page.goto(BASE + "plans");
+await B.t("tab-plans").click().catch(async () => { await B.page.goto(BASE + "plans/"); });
+await B.page.goto(BASE + "plans/");
 await B.page.waitForTimeout(1500);
 ok(await B.page.locator('[data-testid^="myplan-"]').count() === 0, "B's My plans is empty: each person sees their own plans");
 
@@ -79,7 +79,7 @@ const going = await B.page.locator(".people .person").filter({ has: B.page.locat
 ok(going >= 2, `task 2: B posted a plan, saved in the database, ${going} people going after demo joins`);
 
 // ---- task 3: A checks in and rates ----
-await A.page.goto(BASE + `plan?id=${PADEL}`);
+await A.page.goto(BASE + `plan/?id=${PADEL}`);
 await A.t("jump").click();
 await A.t("checkin").click();
 await A.t("go-rate").click();
@@ -98,7 +98,7 @@ ok((await A.t("completed-count").textContent()) === "1", "the completed plan is 
 // ---- sign out and back in ----
 await A.t("sign-out").click();
 await A.page.waitForURL(/welcome/, { timeout: 15000 });
-await A.page.goto(BASE + "join");
+await A.page.goto(BASE + "join/");
 await A.page.getByText("Already have an account? Sign in").click();
 await A.t("email").fill(accounts[0]);
 await A.t("password").fill(PASSWORD);

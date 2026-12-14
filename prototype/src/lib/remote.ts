@@ -115,9 +115,12 @@ export const write = {
 };
 
 // ---------- sign-in ----------
+// Where sign-in links return to (the app may live under a sub-path, e.g. on GitHub Pages).
+const joinUrl = () => `${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/join/`;
+
 export const auth = {
-  google: () => supabase!.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/join` } }),
-  signUp: (email: string, password: string) => supabase!.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/join` } }),
+  google: () => supabase!.auth.signInWithOAuth({ provider: "google", options: { redirectTo: joinUrl() } }),
+  signUp: (email: string, password: string) => supabase!.auth.signUp({ email, password, options: { emailRedirectTo: joinUrl() } }),
   signIn: (email: string, password: string) => supabase!.auth.signInWithPassword({ email, password }),
   signOut: () => supabase!.auth.signOut(),
 };

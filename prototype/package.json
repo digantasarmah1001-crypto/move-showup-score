@@ -10,7 +10,8 @@
     "test": "node --test tests/*.test.mjs",
     "build:pages": "NEXT_PUBLIC_SUPABASE_URL= NEXT_PUBLIC_SUPABASE_ANON_KEY= STATIC_EXPORT=1 BASE_PATH=/move-pitch-deck/app next build",
     "test:sql": "bash tests/sql/run.sh",
-    "test:live": "node tests/e2e-live.mjs"
+    "test:live": "node tests/e2e-live.mjs",
+    "build:live": "STATIC_EXPORT=1 BASE_PATH=/move-pitch-deck/live next build"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
