@@ -6,6 +6,7 @@ import { showUpBreakdown, type ScoreEvent } from "./score";
 import { seedDB, refreshDemoPlans } from "./seed";
 import { fetchDB, GROUP_RATER, REMOTE, supabase, write } from "./remote";
 import { showToast } from "./toast";
+import { locate } from "./location";
 import type { Category, DB, Join, Plan, Rating, User } from "./types";
 
 const KEY = "move-proto-v2";
@@ -322,7 +323,14 @@ export function createPlan(input: { title: string; category: Category; place: st
     d.plans.push(plan);
     d.events.push({ name: "post_plan", at: now(d), props: { category: input.category, inMin: input.inMin } });
   });
-  void sync("your plan", () => write.plan(plan!), () => write.event("post_plan", { category: input.category, inMin: input.inMin }));
+  // Where it meets: a suggested spot is known already; a typed one is looked up on the map first.
+  void sync("your plan", async () => {
+    const [lat, lng] = await locate(input.place.trim(), input.area);
+    plan = { ...plan!, lat, lng };
+    commit((d) => { const p = planById(d, id); if (p) { p.lat = lat; p.lng = lng; } });
+    await write.plan(plan);
+  }, () => write.event("post_plan", { category: input.category, inMin: input.inMin }));
+  if (!REMOTE) void locate(input.place.trim(), input.area).then(([lat, lng]) => commit((d) => { const p = planById(d, id); if (p) { p.lat = lat; p.lng = lng; } }));
   return id;
 }
 

@@ -16,7 +16,7 @@ const HISTORY_DAYS = 120; // plans older than this no longer move a score much (
 const ms = (iso: string | null | undefined) => (iso ? new Date(iso).getTime() : undefined);
 
 type ProfileRow = { id: string; name: string; area: string; verified: boolean; hue: number; is_demo: boolean; is_admin: boolean; history: ScoreEvent[] };
-type PlanRow = { id: string; host_id: string; title: string; category: Category; place: string; area: string; starts_at: string; spots: number; image: string | null; host_checked_in_at: string | null; created_at: string; demo_offset_min: number | null };
+type PlanRow = { id: string; host_id: string; title: string; category: Category; place: string; area: string; starts_at: string; spots: number; image: string | null; host_checked_in_at: string | null; created_at: string; demo_offset_min: number | null; lat: number | null; lng: number | null };
 type JoinRow = { plan_id: string; user_id: string; status: Join["status"]; joined_at: string; cancelled_at: string | null; checked_in_at: string | null };
 type RatingRow = { plan_id: string; rater_id: string; ratee_id: string; showed_up: boolean; stars: number | null; created_at: string };
 type ScoreRow = { user_id: string; plan_id: string; starts_at: string; showed_up: boolean; stars: number | null; votes: number };
@@ -62,7 +62,7 @@ export async function fetchDB(clockOffset: number): Promise<DB> {
     users,
     plans: check<PlanRow[]>(plans).map((p): Plan => ({
       id: p.id, title: p.title, category: p.category, place: p.place, area: p.area, startsAt: ms(p.starts_at)!, spots: p.spots,
-      hostId: p.host_id, createdAt: ms(p.created_at)!, hostCheckedInAt: ms(p.host_checked_in_at), image: p.image ?? undefined, demo: p.demo_offset_min !== null,
+      hostId: p.host_id, createdAt: ms(p.created_at)!, hostCheckedInAt: ms(p.host_checked_in_at), image: p.image ?? undefined, demo: p.demo_offset_min !== null, lat: p.lat ?? undefined, lng: p.lng ?? undefined,
     })),
     joins: check<JoinRow[]>(joins).map((j): Join => ({
       planId: j.plan_id, userId: j.user_id, status: j.status, joinedAt: ms(j.joined_at)!, cancelledAt: ms(j.cancelled_at), checkedInAt: ms(j.checked_in_at),
@@ -98,7 +98,7 @@ export const write = {
   },
   async plan(p: Plan) {
     check(await supabase!.from("plans").insert({ id: p.id, host_id: p.hostId, title: p.title, category: p.category, place: p.place,
-      area: p.area, starts_at: iso(p.startsAt), spots: p.spots, image: p.image ?? null }));
+      area: p.area, starts_at: iso(p.startsAt), spots: p.spots, image: p.image ?? null, lat: p.lat ?? null, lng: p.lng ?? null }));
   },
   async hostCheckIn(planId: string, at: number) {
     check(await supabase!.from("plans").update({ host_checked_in_at: iso(at) }).eq("id", planId));
@@ -123,4 +123,26 @@ export const auth = {
   signUp: (email: string, password: string) => supabase!.auth.signUp({ email, password, options: { emailRedirectTo: joinUrl() } }),
   signIn: (email: string, password: string) => supabase!.auth.signInWithPassword({ email, password }),
   signOut: () => supabase!.auth.signOut(),
+};
+
+// ---------- group chat: one per plan, readable only by the people in it ----------
+export type Message = { id: number; planId: string; userId: string; body: string; at: number; pending?: boolean };
+type MessageRow = { id: number; plan_id: string; user_id: string; body: string; created_at: string };
+const toMessage = (m: MessageRow): Message => ({ id: m.id, planId: m.plan_id, userId: m.user_id, body: m.body, at: ms(m.created_at)! });
+
+export const chat = {
+  async list(planId: string): Promise<Message[]> {
+    return check<MessageRow[]>(await supabase!.from("messages").select("*").eq("plan_id", planId).order("created_at").limit(300)).map(toMessage);
+  },
+  async send(planId: string, body: string): Promise<Message> {
+    return toMessage(check<MessageRow>(await supabase!.from("messages").insert({ plan_id: planId, body }).select().single()));
+  },
+  // New messages arrive the moment they're posted (Supabase Realtime). Returns a function that stops listening.
+  subscribe(planId: string, onMessage: (m: Message) => void) {
+    const channel = supabase!.channel(`chat-${planId}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `plan_id=eq.${planId}` },
+        (payload) => onMessage(toMessage(payload.new as MessageRow)))
+      .subscribe();
+    return () => { void supabase!.removeChannel(channel); };
+  },
 };

@@ -27,6 +27,8 @@ export type Plan = {
   hostCheckedInAt?: number;
   image?: string;          // photo key in public/img (falls back to the category photo)
   demo?: boolean;          // demo plan that restarts later today
+  lat?: number;            // where it meets (HW3 map)
+  lng?: number;
 };
 
 export type JoinStatus = "joined" | "cancelled" | "checkedIn";

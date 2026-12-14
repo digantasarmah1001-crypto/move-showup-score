@@ -3,5 +3,5 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 dropdb --if-exists movetest && createdb movetest
-for f in tests/sql/supabase-stub.sql supabase/migrations/0001_schema.sql supabase/migrations/0002_demo.sql; do psql -q -v ON_ERROR_STOP=1 -d movetest -f "$f" >/dev/null; done
+for f in tests/sql/supabase-stub.sql supabase/migrations/0001_schema.sql supabase/migrations/0002_demo.sql supabase/migrations/0003_location_and_chat.sql; do psql -q -v ON_ERROR_STOP=1 -d movetest -f "$f" >/dev/null; done
 psql -q -v ON_ERROR_STOP=1 -d movetest -f tests/sql/rls.test.sql 2>&1 | grep -E "NOTICE:  ok" | sed 's/.*NOTICE:  /✓ /'

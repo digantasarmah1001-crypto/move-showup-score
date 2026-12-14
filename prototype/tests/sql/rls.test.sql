@@ -51,3 +51,20 @@ do $$ begin
 end $$;
 select * from admin_funnel();
 select * from admin_north_stars();
+
+-- ---------- chat: members only ----------
+reset role;
+update plans set starts_at = now() + interval '1 hour' where id = :'PING';
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'A', false);
+insert into joins (plan_id, user_id) values (:'PING', :'A');
+insert into messages (plan_id, body) values (:'PING', 'See you at the tables!');
+select pg_temp.expect_fail($$insert into messages (plan_id, user_id, body) values ('00000000-0000-4000-8000-0000000000a1', '22222222-2222-4222-8222-222222222222', 'pretending to be B')$$, 'post as someone else');
+select pg_temp.expect_fail($$insert into messages (plan_id, body) values ('00000000-0000-4000-8000-0000000000a1', '   ')$$, 'post an empty message');
+select set_config('request.jwt.claim.sub', :'B', false);
+do $$ begin if (select count(*) from messages) <> 0 then raise exception 'B is not in ping-pong but can read its chat'; end if; raise notice 'ok: people outside a plan cannot read its chat'; end $$;
+select pg_temp.expect_fail($$insert into messages (plan_id, body) values ('00000000-0000-4000-8000-0000000000a1', 'hi')$$, 'post in a plan you are not in');
+insert into joins (plan_id, user_id) values (:'PING', :'B');
+do $$ begin if (select count(*) from messages) <> 1 then raise exception 'B joined ping-pong and should now read its chat'; end if; raise notice 'ok: after joining, the chat opens'; end $$;
+update joins set status = 'cancelled', cancelled_at = now() where plan_id = :'PING' and user_id = auth.uid();
+do $$ begin if (select count(*) from messages) <> 0 then raise exception 'B left ping-pong and should lose the chat'; end if; raise notice 'ok: leaving a plan closes its chat'; end $$;

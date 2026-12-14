@@ -63,6 +63,39 @@ await B.page.goto(BASE + "plans/");
 await B.page.waitForTimeout(1500);
 ok(await B.page.locator('[data-testid^="myplan-"]').count() === 0, "B's My plans is empty: each person sees their own plans");
 
+// ---- maps: Tonight's map shows the plans as pins; a plan shows where to meet ----
+await B.page.goto(BASE);
+await B.t("view-map").click();
+await B.page.locator(".map-pin span").first().waitFor({ timeout: 15000 });
+if (process.env.SHOTS) { await B.page.waitForTimeout(1500); await B.page.screenshot({ path: `${process.env.SHOTS}/map.png` }); }
+ok(await B.page.locator(".map-pin span").count() >= 4, `Tonight's map shows ${await B.page.locator(".map-pin span").count()} plans as pins`);
+await B.page.goto(BASE + `plan/?id=${PADEL}`);
+const dir = await B.t("directions").getAttribute("href");
+if (process.env.SHOTS) { await B.t("directions").scrollIntoViewIfNeeded(); await B.page.waitForTimeout(1500); await B.page.screenshot({ path: `${process.env.SHOTS}/plan-map.png` }); }
+ok(/destination=41\.\d+,2\.\d+/.test(dir ?? ""), "plan page has a map and walking directions to the meeting spot");
+
+// ---- group chat: B joins Padel too, then A and B message each other live ----
+await B.t("join").click();
+await B.t("open-chat").waitFor({ timeout: 15000 });
+await settled(B.page);
+await B.t("open-chat").click();
+await B.t("chat-input").waitFor();
+await A.page.goto(BASE + `chat/?id=${PADEL}`);
+await A.t("chat-input").waitFor({ timeout: 15000 });
+await A.page.waitForTimeout(2500); // let A's live connection open
+await B.t("chat-input").fill("Hi! I'll be at court 3 by the bar");
+await B.t("chat-send").click();
+await A.page.getByText("I'll be at court 3 by the bar").waitFor({ timeout: 15000 });
+ok(true, "chat: A sees B's message arrive live, without reloading");
+await A.t("chat-input").fill("Perfect, see you there");
+await A.t("chat-send").click();
+await B.page.getByText("Perfect, see you there").waitFor({ timeout: 15000 });
+ok(true, "chat: B sees A's reply live");
+await B.page.reload();
+await B.page.getByText("Perfect, see you there").waitFor({ timeout: 15000 });
+ok(await B.t("chat-message").count() === 2, "chat history is saved (2 messages after a reload)");
+if (process.env.SHOTS) { await B.page.waitForTimeout(800); await B.page.screenshot({ path: `${process.env.SHOTS}/chat.png` }); }
+
 // ---- task 2: B posts a plan, demo people join it ----
 await B.page.goto(BASE);
 await B.t("post-cta").click();

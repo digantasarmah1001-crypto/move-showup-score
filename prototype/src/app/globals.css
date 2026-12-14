@@ -295,3 +295,24 @@ a.card.row-between { justify-content: flex-start; }
 .funnel-bar { height: 14px; border-radius: 6px; background: var(--surface-2); margin-top: 6px; overflow: hidden; }
 .funnel-bar > div { height: 100%; background: var(--coral); border-radius: 6px; }
 .saving { margin-right: 4px; }
+/* map */
+.plan-map { width: 100%; border-radius: var(--radius); border: 1.5px solid var(--border); overflow: hidden; z-index: 0; background: var(--surface-2); }
+.map-pin span { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; background: var(--coral); color: var(--coral-ink);
+  border: 1.5px solid #1f1a17; border-radius: 10px; padding: 3px 8px; font: 700 12px/1.2 var(--font); box-shadow: 0 2px 6px rgba(0,0,0,.2); cursor: pointer; }
+.map-pin span::after { content: ""; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); border: 5px solid transparent; border-top-color: #1f1a17; }
+.leaflet-container { font-family: var(--font); }
+.seg { display: inline-flex; background: var(--surface-2); border-radius: 12px; padding: 3px; gap: 2px; }
+.seg button { border: 0; background: none; padding: 7px 14px; border-radius: 9px; font-weight: 700; font-size: 14px; cursor: pointer; color: var(--muted); }
+.seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.place-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+/* chat */
+.chat { display: flex; flex-direction: column; gap: 8px; }
+.msg { display: flex; gap: 8px; align-items: flex-end; max-width: 85%; }
+.msg.mine { align-self: flex-end; flex-direction: row-reverse; }
+.msg .bubble { background: var(--surface); border: 1.5px solid var(--border); border-radius: 14px 14px 14px 4px; padding: 8px 12px; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.msg.mine .bubble { background: var(--coral-soft); border-color: transparent; border-radius: 14px 14px 4px 14px; }
+.msg.pending { opacity: .6; }
+.msg .who { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+.msg .when { font-size: 11px; color: var(--faint); margin-top: 2px; text-align: right; }
+.chat-input { display: flex; gap: 8px; align-items: center; }
+.chat-input input { flex: 1; min-height: 46px; border: 1.5px solid var(--border-strong); border-radius: 12px; padding: 10px 12px; font-size: 16px; background: var(--surface); }

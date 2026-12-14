@@ -68,7 +68,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
   const isTab = TAB_ROUTES.includes(path);
   const showBack = path !== "/";
-  const stickyPage = path.startsWith("/plan?") || path === "/plan" || path.startsWith("/rate") || path.startsWith("/new") || path.startsWith("/join");
+  const stickyPage = path.startsWith("/plan?") || path === "/plan" || path.startsWith("/rate") || path.startsWith("/chat") || path.startsWith("/new") || path.startsWith("/join");
   const goBack = () => {
     if (!canLeave()) return;
     if (window.history.length > 1) router.back();

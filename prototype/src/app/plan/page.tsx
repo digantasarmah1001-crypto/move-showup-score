@@ -10,6 +10,11 @@ import {
 import { Avatar, DemoTag, ScoreRing, TrustChip, scoreForDisplay } from "@/components/ui";
 import { clock, relative } from "@/lib/format";
 import { Icon } from "@/components/Icon";
+import dynamic from "next/dynamic";
+import { directionsUrl, distanceKm, formatDistance, useMyPosition } from "@/lib/location";
+import { REMOTE } from "@/lib/store";
+
+const PlanMap = dynamic(() => import("@/components/PlanMap").then((m) => m.PlanMap), { ssr: false, loading: () => <div className="skel" style={{ height: 170 }} /> });
 import { showToast } from "@/lib/toast";
 import { photoCredit, photoSrc } from "@/lib/photos";
 
@@ -18,6 +23,7 @@ function PlanDetail() {
   const db = useDB();
   const viewed = useRef(false);
   const [justJoined, setJustJoined] = useState(false);
+  const where = useMyPosition();
   useEffect(() => { if (db && id && !viewed.current) { viewed.current = true; track("view_plan", { planId: id }); } }, [db, id]);
   if (!db) return null;
   const plan = planById(db, id);
@@ -115,6 +121,24 @@ function PlanDetail() {
         </div>
         <ScoreRing score={scoreForDisplay(db, host.id)} size={54} stroke={6} />
       </div>
+
+      {plan.lat !== undefined && plan.lng !== undefined && (
+        <section className="stack-sm">
+          <h2 style={{ marginTop: 4 }}>Where you meet</h2>
+          <PlanMap pins={[{ plan, label: plan.place }]} me={where.pos} height={170} interactive={false} />
+          <div className="row-between small">
+            <span className="muted">{plan.place}{where.pos ? ` · ${formatDistance(distanceKm(where.pos, [plan.lat, plan.lng]))}` : ""}</span>
+            <a className="btn ghost sm" style={{ width: "auto", padding: "8px 14px" }} href={directionsUrl(plan.lat, plan.lng)} target="_blank" rel="noopener noreferrer" data-testid="directions">Directions</a>
+          </div>
+        </section>
+      )}
+
+      {REMOTE && attending && (
+        <Link href={`/chat?id=${plan.id}`} className="card row-between" data-testid="open-chat">
+          <span className="grow"><b>Group chat</b><br /><span className="small muted">Only the people in this plan can read it</span></span>
+          <span aria-hidden style={{ fontSize: 22, color: "var(--faint)" }}>›</span>
+        </Link>
+      )}
 
       <section>
         <h2>Who&apos;s going · {people.length} of {plan.spots}</h2>

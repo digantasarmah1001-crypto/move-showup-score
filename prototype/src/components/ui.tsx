@@ -8,6 +8,7 @@ import {
 import { clock, relative } from "@/lib/format";
 import { Icon } from "./Icon";
 import { showToast } from "@/lib/toast";
+import { formatDistance } from "@/lib/location";
 import { photoSrc } from "@/lib/photos";
 
 // Warm, distinct avatar colours (initials stay white: all pass 4.5:1).
@@ -55,7 +56,7 @@ export function ScoreRing({ score, size = 64, stroke = 7, label }: { score: numb
   );
 }
 
-export function PlanCard({ db, plan }: { db: DB; plan: Plan }) {
+export function PlanCard({ db, plan, distance }: { db: DB; plan: Plan; distance?: number }) {
   const host = userById(db, plan.hostId)!;
   const people = attendees(db, plan);
   const left = spotsLeft(db, plan);
@@ -83,7 +84,7 @@ export function PlanCard({ db, plan }: { db: DB; plan: Plan }) {
       <div className="body">
         <div className="grow">
           <div className="title">{plan.title}</div>
-          <div className="meta">{plan.area}, {plan.place}</div>
+          <div className="meta">{plan.area}, {plan.place}{distance !== undefined && <> · <b style={{ color: "var(--text)" }}>{formatDistance(distance)}</b></>}</div>
           <div className="who">
             <AvatarStack users={people} />
             <span>{hosting ? "You're hosting" : <><b style={{ color: "var(--text)" }}>{host.name}</b>{host.demo && <DemoTag />} · {c.total ? `showed up ${c.shows}/${c.total}` : "new host"}</>}</span>

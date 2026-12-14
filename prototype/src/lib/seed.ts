@@ -4,6 +4,7 @@
 // always something happening in the next few hours.
 import type { ScoreEvent } from "./score";
 import type { Category, DB, Join, Plan, User } from "./types";
+import { knownPosition } from "./places";
 
 export const DEFAULT_SEED = 16102341;
 const HISTORY_DAYS = 90;
@@ -73,7 +74,7 @@ export function seedDB(now: number): DB {
   const joins: Join[] = [];
   for (const s of PLAN_SEEDS) {
     plans.push({ id: s.id, title: s.title, category: s.category, place: s.place, area: s.area,
-      startsAt: now + s.inMin * MIN, spots: s.spots, hostId: s.host, createdAt: now - 30 * MIN, image: s.image, demo: true });
+      startsAt: now + s.inMin * MIN, spots: s.spots, hostId: s.host, createdAt: now - 30 * MIN, image: s.image, demo: true, lat: knownPosition(s.place, s.area)?.[0], lng: knownPosition(s.place, s.area)?.[1] });
     for (const u of s.joined) joins.push({ planId: s.id, userId: u, status: "joined", joinedAt: now - 10 * MIN });
   }
   return { version: 2, me: null, users: seedUsers(), plans, joins, ratings: [], events: [], clockOffset: 0 };
