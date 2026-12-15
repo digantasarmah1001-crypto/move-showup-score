@@ -13,7 +13,8 @@ export function SignIn() {
   const [tried, setTried] = useState(false); // show field errors only after the first try
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: "error" | "info"; text: string } | null>(null);
-  const [google, setGoogle] = useState(false);
+  // Shown straight away; hidden only if Supabase says Google sign-in is switched off.
+  const [google, setGoogle] = useState(true);
   useEffect(() => { void signInMethods().then((m) => setGoogle(m.google)); }, []);
 
   const emailError = !validEmail(email) ? "Enter an email like name@example.com" : null;

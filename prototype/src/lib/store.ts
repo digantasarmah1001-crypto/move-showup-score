@@ -30,14 +30,32 @@ let started = false;
 let fetching: Promise<void> | null = null;
 const storedClock = () => Number(window.localStorage.getItem(CLOCK_KEY) ?? 0) || 0;
 
+// The last data this phone saw, shown at once on the next visit while fresh data loads (no blank wait).
+const CACHE_KEY = "move-cache-v1";
+function readCache(): DB | null {
+  try {
+    const c = JSON.parse(window.localStorage.getItem(CACHE_KEY) ?? "null") as DB | null;
+    return c && c.version === 3 && c.account ? { ...c, clockOffset: storedClock() } : null;
+  } catch { return null; }
+}
+function writeCache(d: DB) {
+  try {
+    if (d.account && d.me) window.localStorage.setItem(CACHE_KEY, JSON.stringify(d));
+    else window.localStorage.removeItem(CACHE_KEY);
+  } catch { /* storage full: just skip the cache */ }
+}
+export const clearCache = () => { try { window.localStorage.removeItem(CACHE_KEY); } catch { /* ignore */ } };
+
 // Re-reads the database. Several calls in a row share one request.
 // A read that started before a save could miss it, so a call during a read queues one more read.
 let again = false;
+let loadedOnce = false;
 export function refresh(): Promise<void> {
   if (!REMOTE) return Promise.resolve();
   if (fetching) { again = true; return fetching; }
-  fetching = fetchDB(db?.clockOffset ?? storedClock())
-    .then((next) => { db = next; notify(); })
+  const first = !loadedOnce;
+  fetching = fetchDB(db?.clockOffset ?? storedClock(), first ? () => void refresh() : undefined)
+    .then((next) => { db = next; loadedOnce = true; writeCache(next); notify(); })
     .catch(() => {
       if (!db) { db = { version: 3, me: null, users: [], plans: [], joins: [], ratings: [], events: [], clockOffset: 0, account: null }; notify(); }
       showToast("Can't reach MOVE! right now. Check your connection.");
@@ -50,7 +68,10 @@ function startRemote() {
   if (started) return;
   started = true;
   void refresh();
-  supabase!.auth.onAuthStateChange((event) => { if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") void refresh(); });
+  supabase!.auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_OUT") clearCache();
+    if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") void refresh();
+  });
   setInterval(() => { if (document.visibilityState === "visible") void refresh(); }, REFRESH_MS);
   window.addEventListener("focus", () => void refresh());
   // Closing or reloading the page while a save is still on its way asks first.
@@ -77,7 +98,7 @@ function loadLocal(): DB {
 function current(): DB | null {
   if (db) return db;
   if (typeof window === "undefined") return null;
-  if (REMOTE) { startRemote(); return null; }
+  if (REMOTE) { startRemote(); db = readCache(); return db; }
   db = loadLocal();
   return db;
 }
@@ -406,6 +427,8 @@ export function resetClock() {
 export async function resetAll() {
   if (REMOTE) {
     window.localStorage.removeItem(CLOCK_KEY);
+    clearCache();
+    db = null;
     await supabase!.auth.signOut();
     await refresh();
     return;
@@ -436,6 +459,8 @@ export async function deleteAccount(): Promise<boolean> {
     return false;
   }
   window.localStorage.removeItem(CLOCK_KEY);
+  clearCache();
+  db = null;
   await supabase!.auth.signOut();
   await refresh();
   return true;
