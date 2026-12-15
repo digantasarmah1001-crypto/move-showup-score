@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { useDB } from "@/lib/useDB";
-import { REMOTE, resetAll, isCompletedFor, isNewMember, me, NEW_MEMBER_PLANS, NORTH_STAR_WINDOW_DAYS, scoreEvents, scoreOf, showUpCount } from "@/lib/store";
+import { deleteAccount, unblockUser, userById, REMOTE, resetAll, isCompletedFor, isNewMember, me, NEW_MEMBER_PLANS, NORTH_STAR_WINDOW_DAYS, scoreEvents, scoreOf, showUpCount } from "@/lib/store";
 import { showUpScore, TRUSTED_MIN } from "@/lib/score";
 import { Avatar, ScoreRing, TrustChip } from "@/components/ui";
 import { setDemoTools, useDemoTools } from "@/lib/demo";
@@ -91,11 +91,30 @@ function Profile() {
       </div>
       {demoTools && <Link href="/tester" className="linkbtn" style={{ textAlign: "center" }}>Open tester page</Link>}
 
+      {REMOTE && (db.blocked?.length ?? 0) > 0 && (
+        <section className="stack-sm">
+          <h2>Blocked people</h2>
+          <div className="card people">
+            {db.blocked!.map((id) => (
+              <div key={id} className="person"><span className="grow"><b>{userById(db, id)?.name ?? "Someone"}</b></span>
+                <button className="linkbtn" style={{ margin: 0, padding: 4 }} onClick={() => void unblockUser(id)} data-testid={`unblock-${id}`}>Unblock</button></div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {REMOTE && db.account && (
         <div className="center-text small muted">
           Signed in{db.account.email ? ` as ${db.account.email}` : ""}.{" "}
           <button className="linkbtn" style={{ display: "inline", padding: 0 }} onClick={() => void resetAll()} data-testid="sign-out">Sign out</button>
         </div>
+      )}
+      {REMOTE && db.account && (
+        <button className="linkbtn danger" data-testid="delete-account" onClick={async () => {
+          const typed = prompt("Delete your MOVE! account? Your profile, plans, ratings, messages and score are removed for good. Type DELETE to confirm.");
+          if (typed?.trim().toUpperCase() !== "DELETE") return;
+          await deleteAccount();
+        }}>Delete my account</button>
       )}
     </div>
   );

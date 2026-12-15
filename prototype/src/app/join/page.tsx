@@ -9,6 +9,14 @@ import { useEffect, useState } from "react";
 
 import { AREAS } from "@/lib/places";
 
+// Whole years between a date of birth (YYYY-MM-DD) and today.
+function ageOn(today: Date, dob: string) {
+  const [y, m, d] = dob.split("-").map(Number);
+  let age = today.getFullYear() - y;
+  if (today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d)) age--;
+  return age;
+}
+
 export default function JoinPage() {
   const db = useDB();
   const router = useRouter();
@@ -22,7 +30,8 @@ export default function JoinPage() {
 
 function Profile() {
   const [saving, setSaving] = useState(false);
-  const [d, setD] = useDraft("join", { name: "", area: "Poblenou", consent: false, idState: "none" as "none" | "checking" | "done" });
+  const [today] = useState(() => new Date());
+  const [d, setD] = useDraft("join", { name: "", area: "Poblenou", dob: "", consent: false, idState: "none" as "none" | "checking" | "done" });
   const set = (patch: Partial<typeof d>) => setD((prev) => ({ ...prev, ...patch }));
   const { name, area, consent } = d;
   // A check that was mid-way when the page reloaded starts again instead of hanging.
@@ -36,7 +45,10 @@ function Profile() {
     setTimeout(() => set({ idState: "done" }), 1200);
   }
 
-  const ready = name.trim().length >= 2 && idState === "done";
+  // 18 and over: the date of birth is checked here and never sent or stored.
+  const age = d.dob ? ageOn(today, d.dob) : null;
+  const adult = age !== null && age >= 18 && age < 120;
+  const ready = name.trim().length >= 2 && adult && idState === "done";
   return (
     <div className="stack">
       <div>
@@ -55,6 +67,13 @@ function Profile() {
         </select>
       </label>
 
+      <label className="field">
+        <span>Your date of birth</span>
+        <input type="date" value={d.dob} max={today.toISOString().slice(0, 10)} onChange={(e) => set({ dob: e.target.value })} data-testid="dob" />
+        {age !== null && !adult ? <span className="field-error" role="alert">MOVE! is for people aged 18 and over.</span>
+          : <span className="note">Only used to check you&apos;re 18 or over. It isn&apos;t saved.</span>}
+      </label>
+
       <div className="card">
         <div className="row-between"><b className="with-ic"><Icon name="id" /> ID check</b><span className="tag">demo</span></div>
         <p className="small" style={{ marginTop: 6 }}><b>Why:</b> so everyone you meet is a real, verified person. Only “verified” is kept; the photo is deleted.</p>
@@ -71,7 +90,7 @@ function Profile() {
       </div>
 
       <div className="sticky-bar">
-        {!ready && <div className="hint">{name.trim().length < 2 ? "Add your first name" : "Verify your ID to continue"}</div>}
+        {!ready && <div className="hint">{name.trim().length < 2 ? "Add your first name" : !adult ? "Add your date of birth (18 or over)" : "Verify your ID to continue"}</div>}
         <button className="btn" disabled={!ready || saving} data-testid="continue" onClick={async () => {
           setSaving(true);
           // The page moves on to Today by itself once the profile exists (see JoinPage).

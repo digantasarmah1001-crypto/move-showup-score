@@ -5,7 +5,7 @@ import { Suspense, useEffect, useRef, ViewTransition } from "react";
 import dynamic from "next/dynamic";
 import { useDB } from "@/lib/useDB";
 import {
-  attendees, cancelPlan, checkIn, checkInState, CHECKIN_OPENS_MIN, hasCheckedIn, isAttending, isCompletedFor,
+  attendees, blockUser, cancelPlan, checkIn, checkInState, CHECKIN_OPENS_MIN, hasCheckedIn, isAttending, isCompletedFor,
   joinPlan, jumpToStart, LATE_CANCEL_MIN, myJoin, myRatingsFor, now, planById, REMOTE, showUpCount, spotsLeft, track, userById,
 } from "@/lib/store";
 import { Avatar, DemoTag, Empty, TrustChip } from "@/components/ui";
@@ -68,6 +68,11 @@ function PlanDetail() {
       ? "Leave this plan? It starts in under 2 hours, so this counts as a late cancel: half a show-up on your score."
       : "Leave this plan? It starts in more than 2 hours, so your score isn't affected.";
     if (confirm(msg)) { cancelPlan(plan!.id); showToast("You left the plan"); }
+  }
+  function block(userId: string, name: string) {
+    if (!confirm(`Block ${name}? You won't see each other's plans or chat messages, and neither of you can join the other's plans. ${name} isn't told. You can unblock in Profile.`)) return;
+    void blockUser(userId);
+    showToast(`${name} is blocked.`);
   }
   function report() {
     if (!confirm("Report this plan to the MOVE! team? They'll see the plan and that you reported it.")) return;
@@ -151,6 +156,9 @@ function PlanDetail() {
                   </span>}
                 </span>
                 <TrustChip db={db} userId={u.id} />
+                {REMOTE && u.id !== db.me && (db.blocked?.includes(u.id)
+                  ? <span className="note">Blocked</span>
+                  : <button className="linkbtn block-btn" onClick={() => block(u.id, u.name)} data-testid={`block-${u.id}`} aria-label={`Block ${u.name}`}>Block</button>)}
               </div>
             );
           })}

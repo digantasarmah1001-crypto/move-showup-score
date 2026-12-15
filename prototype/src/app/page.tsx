@@ -9,6 +9,7 @@ import { Empty, PlanCard } from "@/components/ui";
 import { clock, relative } from "@/lib/format";
 import { photoSrc } from "@/lib/photos";
 import type { Category } from "@/lib/types";
+import { useDemoTools } from "@/lib/demo";
 
 // The map only loads in the browser, and only when someone opens it.
 const PlanMap = dynamic(() => import("@/components/PlanMap").then((m) => m.PlanMap), { ssr: false, loading: () => <div className="skel" style={{ height: 360 }} /> });
@@ -29,18 +30,20 @@ export default function Today() {
   const [sort, setSort] = useState<"soonest" | "nearest">("soonest");
   const [picked, setPicked] = useState<string | null>(null);
   const where = useMyPosition();
+  const demoTools = useDemoTools();
   if (!db || !me(db)) return null;
   const t = now(db);
   const next = myPlans(db).upcoming[0];
 
   const soon = db.plans
-    .filter((p) => !isAttending(db, p, db.me) && p.startsAt > t - 15 * 60_000 && p.startsAt < t + WINDOW_H * 3600_000)
+    // Demo plans are only for testing: real users see them only with testing tools on.
+    .filter((p) => (demoTools || !p.demo) && !isAttending(db, p, db.me) && p.startsAt > t - 15 * 60_000 && p.startsAt < t + WINDOW_H * 3600_000)
     .sort((a, b) => a.startsAt - b.startsAt);
   const away = (p: { lat?: number; lng?: number }) => (where.pos && p.lat !== undefined && p.lng !== undefined ? distanceKm(where.pos, [p.lat, p.lng]) : undefined);
   const nearest = sort === "nearest" && !!where.pos;
   const shown = soon.filter((p) => filter === "All" || p.category === filter)
     .sort((a, b) => (nearest ? (away(a) ?? 99) - (away(b) ?? 99) : 0));
-  const later = db.plans.filter((p) => !isAttending(db, p, db.me) && p.startsAt >= t + WINDOW_H * 3600_000);
+  const later = db.plans.filter((p) => (demoTools || !p.demo) && !isAttending(db, p, db.me) && p.startsAt >= t + WINDOW_H * 3600_000);
   const pickedPlan = picked ? planById(db, picked) : undefined;
 
   function chooseSort(s: "soonest" | "nearest") {

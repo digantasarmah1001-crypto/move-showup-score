@@ -64,5 +64,6 @@ export type DB = {
   events: AnalyticsEvent[];
   clockOffset: number;    // demo control: lets a tester jump to a plan's start time
   account?: { email: string | null } | null; // HW3: signed-in account (null = signed out); absent in browser-only mode
-  lastMessage?: Record<string, number>;      // HW3: newest chat message from someone else, per plan you're in
+  lastMessage?: Record<string, number>;
+  blocked?: string[];                        // HW3: people you blocked (you don't see each other's plans or messages)      // HW3: newest chat message from someone else, per plan you're in
 };

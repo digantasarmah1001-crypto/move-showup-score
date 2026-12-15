@@ -10,8 +10,8 @@ exception when others then if sqlerrm like 'SHOULD HAVE FAILED%' then raise; end
 
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'A', false);
-insert into profiles (id, name, area, verified) values (:'A', 'Alex', 'Poblenou', true);
-select pg_temp.expect_fail($$insert into profiles (id, name, area) values ('33333333-3333-4333-8333-333333333333', 'Fake', 'Sants')$$, 'create someone else''s profile');
+insert into profiles (id, name, area, verified, adult) values (:'A', 'Alex', 'Poblenou', true, true);
+select pg_temp.expect_fail($$insert into profiles (id, name, area, adult) values ('33333333-3333-4333-8333-333333333333', 'Fake', 'Sants', true)$$, 'create someone else''s profile');
 select pg_temp.expect_fail($$update profiles set is_admin = true where id = auth.uid()$$, 'make yourself admin');
 select pg_temp.expect_fail($$insert into joins (plan_id, user_id) values ('00000000-0000-4000-8000-0000000000a3', '00000000-0000-4000-8000-000000000002')$$, 'join as someone else');
 select pg_temp.expect_fail($$select admin_funnel()$$, 'non-admin opens the funnel');
@@ -19,7 +19,7 @@ insert into joins (plan_id, user_id) values (:'PADEL', :'A');
 insert into events (name) values ('signup'), ('join_plan');
 -- B signs up and also joins padel: it is now full (host Marta + Ana + A + B = 4)
 select set_config('request.jwt.claim.sub', :'B', false);
-insert into profiles (id, name, area, verified) values (:'B', 'Bea', 'Gràcia', true);
+insert into profiles (id, name, area, verified, adult) values (:'B', 'Bea', 'Gràcia', true, true);
 insert into joins (plan_id, user_id) values (:'PADEL', :'B');
 select pg_temp.expect_fail($$update joins set status = 'joined' where false; insert into joins (plan_id, user_id) select '00000000-0000-4000-8000-0000000000a3', '00000000-0000-4000-8000-000000000004'$$, 'overfill a plan');
 do $$ begin if (select count(*) from events) <> 0 then raise exception 'B can see A''s events'; end if; raise notice 'ok: B cannot see A''s events'; end $$;
@@ -75,3 +75,51 @@ insert into events (name, props) values ('report', jsonb_build_object('planId', 
 select pg_temp.expect_fail($$select admin_reports()$$, 'non-admin reads reports');
 select set_config('request.jwt.claim.sub', :'A', false);
 do $$ begin if (select count(*) from admin_reports() where reported_by = 'Bea') <> 1 then raise exception 'the team should see Bea''s report'; end if; raise notice 'ok: the team sees reports, with the plan and who reported it'; end $$;
+
+-- ---------- blocking ----------
+\set C '33333333-3333-4333-8333-333333333333'
+select set_config('request.jwt.claim.sub', :'A', false);
+insert into plans (id, host_id, title, category, place, area, starts_at, spots) values ('44444444-4444-4444-8444-444444444444', :'A', 'Alex hosts', 'Walk', 'Somewhere public', 'Poblenou', now() + interval '2 hours', 4);
+insert into messages (plan_id, body) values (:'PADEL', 'from Alex in padel');
+insert into blocks (blocker_id, blocked_id) values (:'A', :'B');
+select pg_temp.expect_fail($$insert into blocks (blocker_id, blocked_id) values ('22222222-2222-4222-8222-222222222222', '11111111-1111-4111-8111-111111111111')$$, 'block on someone else''s behalf');
+select set_config('request.jwt.claim.sub', :'B', false);
+do $$ begin
+  if exists (select 1 from plans where host_id = '11111111-1111-4111-8111-111111111111') then raise exception 'B should not see plans from someone who blocked them'; end if;
+  raise notice 'ok: a block hides plans in both directions';
+  if exists (select 1 from messages where user_id = '11111111-1111-4111-8111-111111111111') then raise exception 'B should not see chat messages across a block'; end if;
+  raise notice 'ok: a block hides chat messages';
+  if exists (select 1 from blocks) then raise exception 'B must not learn who blocked them'; end if;
+  raise notice 'ok: nobody can see who blocked them';
+end $$;
+select pg_temp.expect_fail($$insert into joins (plan_id, user_id) values ('44444444-4444-4444-8444-444444444444', '22222222-2222-4222-8222-222222222222')$$, 'join a plan across a block');
+select set_config('request.jwt.claim.sub', :'A', false);
+delete from blocks where blocked_id = :'B';
+select set_config('request.jwt.claim.sub', :'B', false);
+do $$ begin if not exists (select 1 from plans where host_id = '11111111-1111-4111-8111-111111111111') then raise exception 'unblocking should bring the plan back'; end if; raise notice 'ok: unblocking undoes it'; end $$;
+
+-- ---------- 18 and over ----------
+reset role;
+insert into auth.users (id, email) values (:'C', 'c@example.com');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'C', false);
+select pg_temp.expect_fail($$insert into profiles (id, name, area) values ('33333333-3333-4333-8333-333333333333', 'Cleo', 'Sants')$$, 'create a profile without confirming 18+');
+insert into profiles (id, name, area, adult) values (:'C', 'Cleo', 'Sants', true);
+insert into joins (plan_id, user_id) values ('44444444-4444-4444-8444-444444444444', :'C');
+insert into events (name) values ('signup');
+
+-- ---------- delete my account ----------
+select delete_my_account();
+reset role;
+do $$ begin
+  if exists (select 1 from profiles where id = '33333333-3333-4333-8333-333333333333') or exists (select 1 from auth.users where id = '33333333-3333-4333-8333-333333333333')
+     or exists (select 1 from joins where user_id = '33333333-3333-4333-8333-333333333333') or exists (select 1 from events where user_id = '33333333-3333-4333-8333-333333333333')
+  then raise exception 'deleting an account should remove the person and everything they made'; end if;
+  raise notice 'ok: delete my account removes the sign-in, profile, joins and events';
+end $$;
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'MARTA', false);
+select pg_temp.expect_fail($$select delete_my_account()$$, 'delete a demo person');
+set role anon;
+select keepalive() is not null as keepalive_ok;
+reset role;
