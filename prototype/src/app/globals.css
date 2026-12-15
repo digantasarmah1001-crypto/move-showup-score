@@ -387,3 +387,5 @@ a.card.row-between { justify-content: flex-start; }
 .controls { flex-wrap: nowrap; }
 .controls .seg button { padding: 7px 11px; font-size: 13.5px; }
 @media (max-width: 360px) { .controls .seg button { padding: 7px 8px; } }
+
+.block-btn { margin: 0; padding: 4px 2px; font-size: 13px; }

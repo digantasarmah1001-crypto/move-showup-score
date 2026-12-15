@@ -1,0 +1,15 @@
+# Keeps the free Supabase project awake: it pauses after a week without use.
+# Calls a tiny function with the app's public (publishable) key, every 3 days.
+name: Keep Supabase awake
+on:
+  schedule:
+    - cron: "17 6 */3 * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call keepalive()
+        run: |
+          curl -fsS -X POST "https://mrbijpmiyljokhdcqtng.supabase.co/rest/v1/rpc/keepalive" \
+            -H "apikey: sb_publishable_JEPmg2Kb8s0K0JwDO38row_OxwXPYnh" -H "Content-Type: application/json" -d '{}'

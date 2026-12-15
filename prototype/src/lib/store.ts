@@ -414,5 +414,32 @@ export async function resetAll() {
   db = null; load(); notify();
 }
 
+// ---------- safety ----------
+// Block someone: neither of you sees the other's plans or chat messages, and neither can join the other's plans.
+export function blockUser(userId: string) {
+  commit((d) => { d.blocked = [...new Set([...(d.blocked ?? []), userId])]; });
+  return sync("the block", () => write.block(load().me!, userId));
+}
+export function unblockUser(userId: string) {
+  commit((d) => { d.blocked = (d.blocked ?? []).filter((x) => x !== userId); });
+  return sync("the unblock", () => write.unblock(load().me!, userId));
+}
+
+// Deletes the account and everything it made, then signs out. Browser-only mode: wipes this browser's copy.
+export async function deleteAccount(): Promise<boolean> {
+  if (!REMOTE) { await resetAll(); return true; }
+  try {
+    await write.deleteAccount();
+  } catch (e) {
+    console.warn("MOVE! delete failed:", e);
+    showToast("Couldn't delete your account. Check your connection and try again.");
+    return false;
+  }
+  window.localStorage.removeItem(CLOCK_KEY);
+  await supabase!.auth.signOut();
+  await refresh();
+  return true;
+}
+
 // Demo people who can fill up a plan you post (Leo is left out: he rarely shows up).
 export const demoPeople = (d: DB) => d.users.filter((u) => u.demo && u.name !== "Leo").map((u) => u.id);

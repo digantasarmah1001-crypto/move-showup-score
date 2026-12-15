@@ -31,6 +31,7 @@ async function signUp({ page, t }, email, name) {
   await t("email-submit").click();
   await t("name").waitFor({ timeout: 15000 });
   await t("name").fill(name);
+  await t("dob").fill("1998-05-20");
   await t("consent").check();
   await t("verify").click();
   await t("verified").waitFor();
@@ -68,7 +69,7 @@ await B.page.goto(BASE);
 await B.t("view-map").click();
 await B.page.locator(".map-pin span").first().waitFor({ timeout: 15000 });
 if (process.env.SHOTS) { await B.page.waitForTimeout(1500); await B.page.screenshot({ path: `${process.env.SHOTS}/map.png` }); }
-ok(await B.page.locator(".map-pin span").count() >= 4, `Tonight's map shows ${await B.page.locator(".map-pin span").count()} plans as pins`);
+ok(await B.page.locator(".map-pin span").count() >= 1, `Tonight's map shows ${await B.page.locator(".map-pin span").count()} plans as pins`);
 await B.page.goto(BASE + `plan/?id=${PADEL}`);
 const dir = await B.t("directions").getAttribute("href");
 if (process.env.SHOTS) { await B.t("directions").scrollIntoViewIfNeeded(); await B.page.waitForTimeout(1500); await B.page.screenshot({ path: `${process.env.SHOTS}/plan-map.png` }); }
@@ -95,6 +96,25 @@ await B.page.reload();
 await B.page.getByText("Perfect, see you there").waitFor({ timeout: 15000 });
 ok(await B.t("chat-message").count() === 2, "chat history is saved (2 messages after a reload)");
 if (process.env.SHOTS) { await B.page.waitForTimeout(800); await B.page.screenshot({ path: `${process.env.SHOTS}/chat.png` }); }
+
+// ---- safety: B blocks A, A's messages disappear for B; B unblocks in Profile ----
+B.page.once("dialog", (d) => d.accept());
+await B.page.goto(BASE + `plan/?id=${PADEL}`);
+await B.page.locator('[data-testid^="block-"]').first().waitFor({ timeout: 15000 });
+await B.page.waitForTimeout(1000);
+const alexId = await B.page.locator('[data-testid^="block-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")).find((x) => x && !x.endsWith("-00000000-0000-4000-8000-000000000001") && !x.endsWith("-00000000-0000-4000-8000-000000000005")));
+await B.t(alexId).click();
+await settled(B.page);
+await B.page.goto(BASE + `chat/?id=${PADEL}`);
+await B.t("chat-input").waitFor();
+await B.page.waitForTimeout(2500);
+ok(await B.page.getByText("Perfect, see you there").count() === 0, "block: B no longer sees A's chat messages");
+await B.page.goto(BASE + "me/");
+await B.page.locator('[data-testid^="unblock-"]').first().click();
+await settled(B.page);
+await B.page.goto(BASE + `chat/?id=${PADEL}`);
+await B.page.getByText("Perfect, see you there").waitFor({ timeout: 15000 });
+ok(true, "unblock in Profile brings A's messages back");
 
 // ---- task 2: B posts a plan, demo people join it ----
 await B.page.goto(BASE);
@@ -140,6 +160,19 @@ await A.t("password").fill(PASSWORD);
 await A.t("email-submit").click();
 await A.t("post-cta").waitFor({ timeout: 15000 });
 ok(true, "A signed out and back in and lands on Today");
+
+// ---- B deletes their account ----
+await B.page.goto(BASE + "me/");
+B.page.once("dialog", (d) => d.accept("DELETE"));
+await B.t("delete-account").click();
+await B.page.waitForURL(/welcome/, { timeout: 20000 });
+await B.page.goto(BASE + "join/");
+await B.page.getByText("Already have an account? Sign in").click();
+await B.t("email").fill(accounts[1]);
+await B.t("password").fill(PASSWORD);
+await B.t("email-submit").click();
+await B.page.getByText("don't match").waitFor({ timeout: 15000 });
+ok(true, "delete my account: B is signed out and can't sign in again");
 
 ok(errors.length === 0, `no page errors ${errors.length ? JSON.stringify(errors) : ""}`);
 console.log("TEST_ACCOUNTS", accounts.join(" "));

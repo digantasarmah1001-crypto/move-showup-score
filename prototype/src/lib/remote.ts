@@ -39,7 +39,7 @@ export async function fetchDB(clockOffset: number): Promise<DB> {
   const uid = session.user.id;
   await sb.rpc("refresh_demo_plans"); // demo plans restart later today once they've begun
   const since = new Date(Date.now() - HISTORY_DAYS * 86_400_000).toISOString();
-  const [profiles, plans, joins, mine, scores, events, msgs] = await Promise.all([
+  const [profiles, plans, joins, mine, scores, events, msgs, blocks] = await Promise.all([
     sb.from("profiles").select("id,name,area,verified,hue,is_demo,is_admin,history"),
     sb.from("plans").select("*").gte("starts_at", since),
     sb.from("joins").select("*"),
@@ -48,6 +48,7 @@ export async function fetchDB(clockOffset: number): Promise<DB> {
     sb.from("events").select("name,at,props").order("at"),
     // newest messages in the chats you can read (only plans you're in), for "new messages"
     sb.from("messages").select("plan_id,user_id,created_at").neq("user_id", uid).order("created_at", { ascending: false }).limit(300),
+    sb.from("blocks").select("blocked_id"),
   ]);
   const lastMessage: Record<string, number> = {};
   for (const m of check<{ plan_id: string; created_at: string }[]>(msgs)) lastMessage[m.plan_id] ??= ms(m.created_at)!;
@@ -76,6 +77,7 @@ export async function fetchDB(clockOffset: number): Promise<DB> {
     clockOffset,
     account: { email: session.user.email ?? null },
     lastMessage,
+    blocked: check<{ blocked_id: string }[]>(blocks).map((b) => b.blocked_id),
   };
 }
 
@@ -84,7 +86,16 @@ const iso = (t: number) => new Date(t).toISOString();
 // ---------- writes: one function per action in store.ts ----------
 export const write = {
   async profile(id: string, name: string, area: string, verified: boolean, hue: number) {
-    check(await supabase!.from("profiles").upsert({ id, name, area, verified, hue }));
+    check(await supabase!.from("profiles").upsert({ id, name, area, verified, hue, adult: true }));
+  },
+  async block(blockerId: string, blockedId: string) {
+    check(await supabase!.from("blocks").upsert({ blocker_id: blockerId, blocked_id: blockedId }));
+  },
+  async unblock(blockerId: string, blockedId: string) {
+    check(await supabase!.from("blocks").delete().eq("blocker_id", blockerId).eq("blocked_id", blockedId));
+  },
+  async deleteAccount() {
+    check(await supabase!.rpc("delete_my_account"));
   },
   async event(name: string, props: Record<string, string | number | boolean> = {}) {
     check(await supabase!.from("events").insert({ name, props }));

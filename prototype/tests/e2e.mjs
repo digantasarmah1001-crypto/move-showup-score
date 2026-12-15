@@ -29,6 +29,7 @@ await page.getByTestId("get-started").click();
 await page.waitForURL(/\/join\/?$/);
 await shot("signup");
 await page.getByTestId("name").fill("Tester");
+await page.getByTestId("dob").fill("1998-05-20");
 await page.getByTestId("consent").check();
 await page.getByTestId("verify").click();
 await page.getByTestId("verified").waitFor();
