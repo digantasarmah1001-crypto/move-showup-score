@@ -68,3 +68,10 @@ insert into joins (plan_id, user_id) values (:'PING', :'B');
 do $$ begin if (select count(*) from messages) <> 1 then raise exception 'B joined ping-pong and should now read its chat'; end if; raise notice 'ok: after joining, the chat opens'; end $$;
 update joins set status = 'cancelled', cancelled_at = now() where plan_id = :'PING' and user_id = auth.uid();
 do $$ begin if (select count(*) from messages) <> 0 then raise exception 'B left ping-pong and should lose the chat'; end if; raise notice 'ok: leaving a plan closes its chat'; end $$;
+
+-- ---------- reports: only the team sees them ----------
+select set_config('request.jwt.claim.sub', :'B', false);
+insert into events (name, props) values ('report', jsonb_build_object('planId', :'PADEL'));
+select pg_temp.expect_fail($$select admin_reports()$$, 'non-admin reads reports');
+select set_config('request.jwt.claim.sub', :'A', false);
+do $$ begin if (select count(*) from admin_reports() where reported_by = 'Bea') <> 1 then raise exception 'the team should see Bea''s report'; end if; raise notice 'ok: the team sees reports, with the plan and who reported it'; end $$;

@@ -24,7 +24,7 @@ async function newPhone() {
   return { ctx, page, t: (id) => page.getByTestId(id) };
 }
 async function signUp({ page, t }, email, name) {
-  await page.goto(BASE);
+  await page.goto(BASE + "?demo=1"); // testing tools on: the demo clock button and demo joins
   await t("get-started").click();
   await t("email").fill(email);
   await t("password").fill(PASSWORD);
@@ -100,6 +100,7 @@ if (process.env.SHOTS) { await B.page.waitForTimeout(800); await B.page.screensh
 await B.page.goto(BASE);
 await B.t("post-cta").click();
 await B.t("title").fill("Live test walk");
+await B.t("cat-Walk").click();
 await B.t("starts-60").click();
 await B.t("spot-suggestion").first().click();
 await B.t("publish").click();
@@ -117,6 +118,7 @@ await A.t("jump").click();
 await A.t("checkin").click();
 await A.t("go-rate").click();
 await A.t("send-ratings").waitFor();
+for (const c of await A.page.locator('[data-testid^="came-"]').all()) await c.click();
 for (const s of await A.page.locator('[data-testid^="star-"][data-testid$="-5"]').all()) await s.click();
 await A.t("send-ratings").click();
 await A.t("my-score").waitFor({ timeout: 20000 });
@@ -136,8 +138,8 @@ await A.page.getByText("Already have an account? Sign in").click();
 await A.t("email").fill(accounts[0]);
 await A.t("password").fill(PASSWORD);
 await A.t("email-submit").click();
-await A.page.getByText("Tonight in Barcelona").waitFor({ timeout: 15000 });
-ok(true, "A signed out and back in and lands on Tonight");
+await A.t("post-cta").waitFor({ timeout: 15000 });
+ok(true, "A signed out and back in and lands on Today");
 
 ok(errors.length === 0, `no page errors ${errors.length ? JSON.stringify(errors) : ""}`);
 console.log("TEST_ACCOUNTS", accounts.join(" "));

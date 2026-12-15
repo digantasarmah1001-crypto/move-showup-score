@@ -6,6 +6,7 @@ import { useDB } from "@/lib/useDB";
 import { REMOTE, resetAll, isCompletedFor, isNewMember, me, NEW_MEMBER_PLANS, NORTH_STAR_WINDOW_DAYS, scoreEvents, scoreOf, showUpCount } from "@/lib/store";
 import { showUpScore, TRUSTED_MIN } from "@/lib/score";
 import { Avatar, ScoreRing, TrustChip } from "@/components/ui";
+import { setDemoTools, useDemoTools } from "@/lib/demo";
 
 // How many more showed-up, well-rated plans until "Trusted"? Simulated with the real formula.
 function plansToTrusted(events: ReturnType<typeof scoreEvents>) {
@@ -20,6 +21,7 @@ function plansToTrusted(events: ReturnType<typeof scoreEvents>) {
 function Profile() {
   const db = useDB();
   const params = useSearchParams();
+  const demoTools = useDemoTools();
   if (!db) return null;
   const user = me(db);
   if (!user) return null;
@@ -33,6 +35,7 @@ function Profile() {
   const toGo = plansToTrusted(events);
   const progress = Math.min(100, Math.round((s.score / TRUSTED_MIN) * 100));
   const isNew = isNewMember(db, user.id);
+  const plansLeft = NEW_MEMBER_PLANS - c.total;
 
   return (
     <div className="stack">
@@ -40,29 +43,36 @@ function Profile() {
         <Avatar user={user} size={64} />
         <div><b style={{ fontSize: 20 }}>{user.name}</b> <span className="verified">✓ ID verified</span></div>
         <div className="muted small">{user.area} · Barcelona</div>
-        <ScoreRing score={s.score} size={112} stroke={10} />
-        <div data-testid="my-score" style={{ fontWeight: 800 }}>{s.score} · {s.label}</div>
+        <ScoreRing score={s.score} size={112} stroke={10} label={isNew ? `Your starting score ${s.score}, private until your third plan` : undefined} />
+        <div data-testid="my-score" style={{ fontWeight: 800 }}>{s.score} · {isNew ? "Your starting score" : s.label}</div>
         {before !== null && Number(before) !== s.score && (
           <div className="delta" data-testid="delta">was {before} → now {s.score} {s.score > Number(before) ? "▲" : "▼"}</div>
         )}
-        <div style={{ width: "100%", marginTop: 6 }}>
-          <div className="row-between small"><span className="muted">Trusted at {TRUSTED_MIN}</span>
-            <b>{s.score >= TRUSTED_MIN ? "You're Trusted ✓" : toGo ? `${toGo} more plan${toGo > 1 ? "s" : ""} to go` : "keep showing up"}</b></div>
-          <div className="progress" style={{ marginTop: 6 }}><div style={{ width: `${progress}%` }} /></div>
-        </div>
-        <p className="small muted">Others see you as <TrustChip db={db} userId={user.id} />{isNew ? ` until you've done ${NEW_MEMBER_PLANS} plans` : ""}</p>
+        {/* New members: the number is only theirs to see, so it never contradicts the "New" others see. */}
+        {isNew ? (
+          <p className="small muted">Only you see this number. Others see you as <TrustChip db={db} userId={user.id} /> until you&apos;ve done {NEW_MEMBER_PLANS} plans: {plansLeft} to go.</p>
+        ) : (
+          <>
+            <div style={{ width: "100%", marginTop: 6 }}>
+              <div className="row-between small"><span className="muted">Trusted at {TRUSTED_MIN}</span>
+                <b>{s.score >= TRUSTED_MIN ? "You're Trusted ✓" : toGo ? `${toGo} more plan${toGo > 1 ? "s" : ""} to go` : "keep showing up"}</b></div>
+              <div className="progress" style={{ marginTop: 6 }}><div style={{ width: `${progress}%` }} /></div>
+            </div>
+            <p className="small muted">Others see you as <TrustChip db={db} userId={user.id} /></p>
+          </>
+        )}
       </div>
 
       <div className="grid2">
-        <div className="card stat"><span className="muted small">Showed up</span><b>{c.shows} of {c.total}</b></div>
-        <div className="card stat"><span className="muted small">Ratings you got</span>{avg === null ? <b>none yet</b> : <b>{avg.toFixed(1)} ★ <span className="small muted">({received.length})</span></b>}</div>
-        <div className="card stat"><span className="muted small">Reliability</span><b>{Math.round(s.reliability * 100)}%</b></div>
+        <div className="card stat"><span className="muted small">Showed up</span><b>{c.total === 0 ? "No plans yet" : `${c.shows} of ${c.total}`}</b></div>
+        <div className="card stat"><span className="muted small">Ratings you got</span>{avg === null ? <b>None yet</b> : <b>{avg.toFixed(1)} ★ <span className="small muted">({received.length})</span></b>}</div>
         <div className="card stat"><span className="muted small">Completed · {NORTH_STAR_WINDOW_DAYS} days</span><b data-testid="completed-count">{completed.length}</b></div>
+        <div className="card stat"><span className="muted small">Late cancels</span><b>{events.filter((e) => e.cancelledLate).length}</b></div>
       </div>
 
       <details className="card">
         <summary>How is my score counted?</summary>
-        <p className="small muted">70% is showing up and 30% is ratings. Showing up counts 1, leaving less than 2 h before counts ½, a no-show counts 0.
+        <p className="small muted">70% is showing up and 30% is ratings. Showing up counts 1, leaving less than 2 hours before counts ½, a no-show counts 0.
           Recent plans count more (a plan 30 days ago counts half). Everyone starts in the middle, so one plan can&apos;t make or break you,
           and ratings start from 3.5 so a few friends can&apos;t inflate them.</p>
       </details>
@@ -73,15 +83,20 @@ function Profile() {
           {completed.map((p) => <Link key={p.id} href={`/plan?id=${p.id}`} className="card">✓ {p.title}</Link>)}
         </section>
       )}
-      <Link href="/" className="btn ghost">Find another plan</Link>
+      {user.admin && <Link href="/admin" className="btn ghost" data-testid="admin-link">Analytics funnel</Link>}
+
+      <div className="card switch-row">
+        <span><b>Testing tools</b><br /><span className="small muted">For class tests: jump the clock to a plan&apos;s start, and demo people join plans you post.</span></span>
+        <button className={`switch ${demoTools ? "on" : ""}`} role="switch" aria-checked={demoTools} aria-label="Testing tools" onClick={() => setDemoTools(!demoTools)} data-testid="demo-switch" />
+      </div>
+      {demoTools && <Link href="/tester" className="linkbtn" style={{ textAlign: "center" }}>Open tester page</Link>}
+
       {REMOTE && db.account && (
         <div className="center-text small muted">
           Signed in{db.account.email ? ` as ${db.account.email}` : ""}.{" "}
           <button className="linkbtn" style={{ display: "inline", padding: 0 }} onClick={() => void resetAll()} data-testid="sign-out">Sign out</button>
         </div>
       )}
-      {user.admin && <Link href="/admin" className="btn ghost" data-testid="admin-link">Analytics funnel</Link>}
-      <Link href="/tester" className="faint small center-text">Tester tools</Link>
     </div>
   );
 }

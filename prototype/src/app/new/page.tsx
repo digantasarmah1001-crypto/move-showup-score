@@ -5,34 +5,30 @@ import { createPlan, demoPeople, joinPlan } from "@/lib/store";
 import { useDB } from "@/lib/useDB";
 import { setLeaveGuard } from "@/lib/guard";
 import { clearDraft, useDraft } from "@/lib/draft";
+import { useDemoTools } from "@/lib/demo";
 import { showToast } from "@/lib/toast";
+import { AREAS, SPOTS } from "@/lib/places";
 import type { Category } from "@/lib/types";
 
 const CATEGORIES: Category[] = ["Sport", "Drinks", "Walk", "Food", "Culture"];
 const STARTS = [30, 60, 120, 180];
-const AREAS = ["Poblenou", "Barceloneta", "Gràcia", "El Born", "Eixample", "Sants"];
-// Suggested public meeting spots per neighbourhood (safer, and faster to fill in).
-const SPOTS: Record<string, string[]> = {
-  Poblenou: ["Bogatell beach, lifeguard tower", "Rambla del Poblenou tables", "Parc del Centre del Poblenou"],
-  Barceloneta: ["Barceloneta beach, Hotel W end", "Plaça de la Barceloneta", "Port Vell boardwalk"],
-  "Gràcia": ["Plaça del Sol", "Bunkers del Carmel", "Plaça de la Virreina"],
-  "El Born": ["Passeig del Born", "Parc de la Ciutadella gate", "Santa Maria del Mar steps"],
-  Eixample: ["Passeig de Sant Joan", "Jardins de la Torre de les Aigües", "Mercat de Sant Antoni"],
-  Sants: ["Parc de l'Espanya Industrial", "Plaça de Sants", "Montjuïc cable car stop"],
-};
+const MIN_PEOPLE = 2, MAX_PEOPLE = 10;
 
 export default function NewPlan() {
   const router = useRouter();
   const db = useDB();
-  const [d, setD] = useDraft("new-plan", { title: "", category: "Walk" as Category, inMin: 60, place: "", area: "Poblenou", spots: 4 });
+  const demoTools = useDemoTools();
+  const [d, setD] = useDraft("new-plan", { title: "", category: "" as Category | "", inMin: 60, place: "", area: "Poblenou", spots: 4 });
   const { title, category, inMin, place, area, spots } = d;
   const set = (patch: Partial<typeof d>) => setD((prev) => ({ ...prev, ...patch }));
-  const setTitle = (v: string) => set({ title: v });
-  const setCategory = (v: Category) => set({ category: v });
-  const setInMin = (v: number) => set({ inMin: v });
-  const setPlace = (v: string) => set({ place: v });
-  const setSpots = (v: number) => set({ spots: v });
-  const ok = title.trim().length >= 3 && place.trim().length >= 3;
+
+  // What still stops "Publish", in words (a grey button alone doesn't say why).
+  const missing = [
+    title.trim().length < 3 && "what you're doing",
+    !category && "a type",
+    place.trim().length < 3 && "where you meet",
+  ].filter(Boolean) as string[];
+  const ok = missing.length === 0;
   const dirty = title.trim().length > 0 || place.trim().length > 0;
 
   // "Discard draft?" before the back button throws the plan away.
@@ -42,47 +38,58 @@ export default function NewPlan() {
   }, [dirty]);
 
   function publish() {
+    if (!ok || !category) return;
     setLeaveGuard(null);
     clearDraft("new-plan");
     const id = createPlan({ title, category, place, area, inMin, spots });
-    // Demo mode: a couple of demo people join within seconds, so a tester sees a plan fill up.
-    const others = (db ? demoPeople(db) : []).slice(0, Math.min(2, spots - 1));
-    others.forEach((u, i) => setTimeout(() => joinPlan(id, u), 2500 + i * 3500));
+    // Testing tools on: a couple of demo people join within seconds, so a tester sees the plan fill up.
+    if (demoTools) {
+      const others = (db ? demoPeople(db) : []).slice(0, Math.min(2, spots - 1));
+      others.forEach((u, i) => setTimeout(() => joinPlan(id, u), 2500 + i * 3500));
+    }
     showToast("Plan posted. People nearby can join now.");
     router.replace(`/plan?id=${id}`);
   }
 
   return (
     <div className="stack">
-      <div><h1>Post a plan</h1><p className="muted">Something for the next few hours. People nearby can join straight away.</p></div>
-      <label className="field"><span>What</span>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Sunset walk on the beach" data-testid="title" />
+      <div><h1>Post a plan</h1><p className="muted">Something starting in the next few hours. People nearby can join straight away.</p></div>
+      <label className="field"><span>What are you doing?</span>
+        <input value={title} onChange={(e) => set({ title: e.target.value })} placeholder="e.g. Sunset walk on the beach" maxLength={80} data-testid="title" />
       </label>
       <div className="field"><span>Type</span>
-        <div className="chips wrap">{CATEGORIES.map((c) => (
-          <button key={c} type="button" className={`pill ${category === c ? "on" : ""}`} onClick={() => setCategory(c)}>{c}</button>
+        <div className="chips wrap" role="radiogroup" aria-label="Type">{CATEGORIES.map((c) => (
+          <button key={c} type="button" role="radio" aria-checked={category === c} className={`pill ${category === c ? "on" : ""}`} onClick={() => set({ category: c })} data-testid={`cat-${c}`}>{c}</button>
         ))}</div>
       </div>
       <div className="field"><span>Starts</span>
-        <div className="chips wrap">{STARTS.map((m) => (
-          <button key={m} type="button" className={`pill ${inMin === m ? "on" : ""}`} onClick={() => setInMin(m)} data-testid={`starts-${m}`}>
-            in {m < 60 ? `${m} min` : `${m / 60} h`}
+        <div className="chips wrap" role="radiogroup" aria-label="Starts">{STARTS.map((m) => (
+          <button key={m} type="button" role="radio" aria-checked={inMin === m} className={`pill ${inMin === m ? "on" : ""}`} onClick={() => set({ inMin: m })} data-testid={`starts-${m}`}>
+            in {m < 60 ? `${m} min` : `${m / 60} ${m === 60 ? "hour" : "hours"}`}
           </button>
         ))}</div>
       </div>
       <label className="field"><span>Neighbourhood</span>
         <select value={area} onChange={(e) => set({ area: e.target.value, place: "" })}>{AREAS.map((a) => <option key={a}>{a}</option>)}</select>
       </label>
-      <div className="field"><span>Meeting spot (public places are safest)</span>
+      <div className="field"><span>Where you meet (public places are safest)</span>
         <div className="chips wrap">{SPOTS[area].map((s) => (
-          <button key={s} type="button" className={`pill ${place === s ? "on" : ""}`} onClick={() => setPlace(s)} data-testid="spot-suggestion">{s}</button>
+          <button key={s} type="button" className={`pill ${place === s ? "on" : ""}`} onClick={() => set({ place: s })} data-testid="spot-suggestion">{s}</button>
         ))}</div>
-        <input value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Or type another spot" data-testid="place" />
+        <input value={place} onChange={(e) => set({ place: e.target.value })} placeholder="Or type another spot" maxLength={120} data-testid="place" />
       </div>
-      <label className="field"><span>How many people, including you: <b style={{ color: "var(--text)" }}>{spots}</b></span>
-        <input type="range" min={2} max={10} value={spots} onChange={(e) => setSpots(+e.target.value)} />
-      </label>
-      <div className="sticky-bar"><button className="btn" disabled={!ok} onClick={publish} data-testid="publish">Publish plan</button></div>
+      <div className="field"><span>How many people, you included</span>
+        <div className="stepper">
+          <button type="button" aria-label="One fewer" disabled={spots <= MIN_PEOPLE} onClick={() => set({ spots: spots - 1 })}>−</button>
+          <b aria-live="polite" data-testid="spots">{spots}</b>
+          <button type="button" aria-label="One more" disabled={spots >= MAX_PEOPLE} onClick={() => set({ spots: spots + 1 })}>+</button>
+          <span className="note">between {MIN_PEOPLE} and {MAX_PEOPLE}</span>
+        </div>
+      </div>
+      <div className="sticky-bar">
+        {!ok && <div className="hint" data-testid="publish-hint">Add {missing.join(", ").replace(/, ([^,]*)$/, " and $1")} to publish</div>}
+        <button className="btn" disabled={!ok} onClick={publish} data-testid="publish">Publish plan</button>
+      </div>
     </div>
   );
 }

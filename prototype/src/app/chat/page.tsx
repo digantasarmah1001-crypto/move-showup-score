@@ -3,9 +3,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useDB } from "@/lib/useDB";
-import { isAttending, planById, REMOTE, track, userById } from "@/lib/store";
+import { attendees, isAttending, planById, REMOTE, track, userById } from "@/lib/store";
+import { markChatSeen } from "@/lib/chatSeen";
 import { chat, type Message } from "@/lib/remote";
-import { Avatar, DemoTag } from "@/components/ui";
+import { Avatar, AvatarStack, DemoTag } from "@/components/ui";
 import { clock } from "@/lib/format";
 import { clearDraft, useDraft } from "@/lib/draft";
 
@@ -36,6 +37,8 @@ function Chat() {
   }, [id, member]);
 
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [messages?.length]);
+  // Opening the chat, and every message that arrives while it's open, counts as read.
+  useEffect(() => { if (member && messages) markChatSeen(id, Math.max(Date.now(), ...messages.map((m) => m.at))); }, [id, member, messages]);
 
   if (!db) return null;
   if (!plan) return <p>Plan not found.</p>;
@@ -75,6 +78,8 @@ function Chat() {
       <div>
         <h1>{plan.title}</h1>
         <p className="muted small">{clock(plan.startsAt)} at {plan.place}. Only the people in this plan can read this chat.</p>
+        <div className="members" style={{ marginTop: 8 }}><AvatarStack users={attendees(db, plan)} size={24} />
+          {attendees(db, plan).map((u) => (u.id === db.me ? "You" : u.name)).join(", ")}</div>
       </div>
       {failed && <div className="card small" role="alert">Can&apos;t reach the chat right now. Check your connection; your message is kept.</div>}
       {messages === null && !failed && <div className="skel" style={{ height: 120 }} />}
