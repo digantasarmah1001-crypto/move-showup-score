@@ -31,13 +31,14 @@ function check<T>(res: { data: T | null; error: { message: string } | null }): T
 }
 
 // Reads everything the signed-in person may see and shapes it like the HW2 browser database.
-export async function fetchDB(clockOffset: number): Promise<DB> {
+export async function fetchDB(clockOffset: number, onDemoMoved?: () => void): Promise<DB> {
   const sb = supabase!;
   const { data: { session } } = await sb.auth.getSession();
   const empty: DB = { version: 3, me: null, users: [], plans: [], joins: [], ratings: [], events: [], clockOffset, account: null };
   if (!session) return empty;
   const uid = session.user.id;
-  await sb.rpc("refresh_demo_plans"); // demo plans restart later today once they've begun
+  // Demo plans restart later today once they've begun. Not waited for: if any moved, the caller reads again.
+  if (onDemoMoved) void sb.rpc("refresh_demo_plans").then(({ data }) => { if (Number(data) > 0) onDemoMoved(); });
   const since = new Date(Date.now() - HISTORY_DAYS * 86_400_000).toISOString();
   const [profiles, plans, joins, mine, scores, events, msgs, blocks] = await Promise.all([
     sb.from("profiles").select("id,name,area,verified,hue,is_demo,is_admin,history"),
@@ -140,7 +141,7 @@ export async function signInMethods(): Promise<{ google: boolean; email: boolean
     const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key! } });
     const s = (await res.json()) as { external?: Record<string, boolean> };
     return { google: !!s.external?.google, email: s.external?.email !== false };
-  } catch { return { google: false, email: true }; }
+  } catch { return { google: true, email: true }; } // couldn't check: keep offering it
 }
 
 export const auth = {
