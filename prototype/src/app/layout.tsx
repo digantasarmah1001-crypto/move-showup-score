@@ -6,7 +6,7 @@ import "./globals.css";
 const sans = Schibsted_Grotesk({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-sans", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "MOVE! · Tonight's plans",
+  title: "MOVE! · Plans starting soon",
   description: "Join a plan in the next few hours with ID-verified people who actually show up.",
   icons: { icon: `${process.env.NEXT_PUBLIC_BASE_PATH}/logo.svg`, apple: `${process.env.NEXT_PUBLIC_BASE_PATH}/icon-192.png` },
   manifest: `${process.env.NEXT_PUBLIC_BASE_PATH}/manifest.webmanifest`,

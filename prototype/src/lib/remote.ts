@@ -39,14 +39,18 @@ export async function fetchDB(clockOffset: number): Promise<DB> {
   const uid = session.user.id;
   await sb.rpc("refresh_demo_plans"); // demo plans restart later today once they've begun
   const since = new Date(Date.now() - HISTORY_DAYS * 86_400_000).toISOString();
-  const [profiles, plans, joins, mine, scores, events] = await Promise.all([
+  const [profiles, plans, joins, mine, scores, events, msgs] = await Promise.all([
     sb.from("profiles").select("id,name,area,verified,hue,is_demo,is_admin,history"),
     sb.from("plans").select("*").gte("starts_at", since),
     sb.from("joins").select("*"),
     sb.from("ratings").select("*").eq("rater_id", uid),
     sb.rpc("score_rows"),
     sb.from("events").select("name,at,props").order("at"),
+    // newest messages in the chats you can read (only plans you're in), for "new messages"
+    sb.from("messages").select("plan_id,user_id,created_at").neq("user_id", uid).order("created_at", { ascending: false }).limit(300),
   ]);
+  const lastMessage: Record<string, number> = {};
+  for (const m of check<{ plan_id: string; created_at: string }[]>(msgs)) lastMessage[m.plan_id] ??= ms(m.created_at)!;
   const users: User[] = check<ProfileRow[]>(profiles).map((p) => ({
     id: p.id, name: p.name, area: p.area, verified: p.verified, hue: p.hue,
     history: p.is_demo ? p.history : [], isMe: p.id === uid, demo: p.is_demo, admin: p.is_admin,
@@ -71,6 +75,7 @@ export async function fetchDB(clockOffset: number): Promise<DB> {
     events: check<EventRow[]>(events).map((e) => ({ name: e.name, at: ms(e.at)!, props: e.props })),
     clockOffset,
     account: { email: session.user.email ?? null },
+    lastMessage,
   };
 }
 
@@ -132,7 +137,22 @@ export const auth = {
   signUp: (email: string, password: string) => supabase!.auth.signUp({ email, password, options: { emailRedirectTo: joinUrl() } }),
   signIn: (email: string, password: string) => supabase!.auth.signInWithPassword({ email, password }),
   signOut: () => supabase!.auth.signOut(),
+  // Sends a link that brings the person back here to choose a new password.
+  resetPassword: (email: string) => supabase!.auth.resetPasswordForEmail(email, { redirectTo: joinUrl() }),
+  newPassword: (password: string) => supabase!.auth.updateUser({ password }),
 };
+
+// After opening a password-reset link, the app asks for a new password before anything else.
+const RECOVERY_KEY = "move-password-recovery";
+const recoveryListeners = new Set<() => void>();
+export const recovery = {
+  active: () => typeof window !== "undefined" && window.sessionStorage.getItem(RECOVERY_KEY) === "1",
+  set(on: boolean) { if (on) window.sessionStorage.setItem(RECOVERY_KEY, "1"); else window.sessionStorage.removeItem(RECOVERY_KEY); recoveryListeners.forEach((l) => l()); },
+  subscribe(l: () => void) { recoveryListeners.add(l); return () => { recoveryListeners.delete(l); }; },
+};
+if (supabase && typeof window !== "undefined") {
+  supabase.auth.onAuthStateChange((event) => { if (event === "PASSWORD_RECOVERY") recovery.set(true); });
+}
 
 // ---------- group chat: one per plan, readable only by the people in it ----------
 export type Message = { id: number; planId: string; userId: string; body: string; at: number; pending?: boolean };

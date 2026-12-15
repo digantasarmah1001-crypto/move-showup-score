@@ -37,7 +37,7 @@ export function TrustChip({ db, userId }: { db: DB; userId: string }) {
   if (isNewMember(db, userId)) return <span className="trust-chip new">New</span>;
   const s = scoreOf(db, userId);
   const cls = s.score >= 75 ? "trusted" : s.score >= 50 ? "building" : "low";
-  return <span className={`trust-chip ${cls}`}>{s.label === "Trusted" ? "✓ Trusted" : s.label}</span>;
+  return <span className={`trust-chip ${cls}`}>{cls === "trusted" ? "✓ Trusted" : cls === "building" ? "Building trust" : "Shows up less often"}</span>;
 }
 
 export function ScoreRing({ score, size = 64, stroke = 7, label }: { score: number | null; size?: number; stroke?: number; label?: string }) {

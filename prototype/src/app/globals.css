@@ -3,7 +3,7 @@
    Teal  = trust (ID verified, show-up score). Amber = highlights. Dark mode follows the phone. */
 :root {
   --bg: #fbefe3; --surface: #ffffff; --surface-2: #f6e6d6; --border: #e3cdb8; --border-strong: #c9ad94;
-  --text: #1f1a17; --muted: #6b5e55; --faint: #9a8b7e;
+  --text: #1f1a17; --muted: #6b5e55; --faint: #736458;
   --coral: #ff6b4a; --coral-press: #f0542f; --coral-ink: #1f1a17; --coral-text: #c2410c; --coral-soft: #ffe6dd;
   --teal: #0f766e; --teal-soft: #dff3ef; --amber: #ffc94d; --amber-soft: #fff1cc;
   --danger: #b42318; --danger-soft: #fde8e5;
@@ -17,7 +17,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #1c1714; --surface: #26201c; --surface-2: #2f2823; --border: #3a322c; --border-strong: #4a4038;
-    --text: #f6efe8; --muted: #c4b6a9; --faint: #948678;
+    --text: #f6efe8; --muted: #c4b6a9; --faint: #b3a597;
     --coral: #ff8a65; --coral-press: #ff7a50; --coral-ink: #1f1a17; --coral-text: #ff9f80; --coral-soft: #3d2a22;
     --teal: #4fd1c5; --teal-soft: #1f3532; --amber: #ffcf5c; --amber-soft: #3a3020;
     --danger: #ff8a7a; --danger-soft: #3d2420;
@@ -316,3 +316,74 @@ a.card.row-between { justify-content: flex-start; }
 .msg .when { font-size: 11px; color: var(--faint); margin-top: 2px; text-align: right; }
 .chat-input { display: flex; gap: 8px; align-items: center; }
 .chat-input input { flex: 1; min-height: 46px; border: 1.5px solid var(--border-strong); border-radius: 12px; padding: 10px 12px; font-size: 16px; background: var(--surface); }
+
+/* ---------- UI/UX review fixes ---------- */
+/* solid bars: nothing shows through them (#6, #30) */
+.top { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.tabbar { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.content { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+/* readable small labels (#26) */
+.tag { font-size: 12px; }
+.tabbar a { font-size: 13px; }
+.btn:disabled { color: var(--muted); }
+.trust-chip.low { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); } /* neutral, not red (#22) */
+/* all categories visible, no hidden scrolling (#16) */
+.chips.filters { flex-wrap: wrap; overflow: visible; }
+.chips.filters .pill { min-height: 36px; padding: 6px 13px; font-size: 14px; }
+
+/* Today header: title and the Post button in one row (#1, #2) */
+.today-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.today-head h1 { font-size: 30px; margin: 0; }
+.today-head p { margin-top: 2px; }
+.post-btn { width: auto; min-height: 44px; padding: 10px 16px; flex: none; }
+.controls { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.note { font-size: 13px; color: var(--muted); }
+
+/* compact "you're in" card with its two actions (#8, #14) */
+.status { display: flex; flex-direction: column; gap: 10px; }
+.status-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.status-actions .btn { width: auto; flex: 1; min-height: 44px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--coral); margin-left: 6px; vertical-align: middle; }
+.unread { color: var(--coral-text); font-weight: 800; font-size: 13px; }
+
+/* plan page facts (#7, #25) */
+.facts { display: flex; flex-wrap: wrap; gap: 8px 14px; color: var(--muted); font-size: 15px; margin-top: 4px; }
+.facts b { color: var(--text); }
+.hero-art { height: 190px; }
+.host-row { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+
+/* My plans row with its own chat button (#14) */
+.myplan { display: flex; align-items: center; gap: 12px; }
+.myplan .open { display: flex; align-items: center; gap: 0; flex: 1; min-width: 0; }
+.chat-btn { flex: none; display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid var(--border-strong); border-radius: 12px; padding: 8px 12px; font-weight: 700; font-size: 14px; background: var(--surface); }
+
+/* chat members strip */
+.members { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+
+/* map view: a preview of the tapped plan under the map (#11) */
+.map-hint { text-align: center; }
+
+/* people stepper on Post (#15) */
+.stepper { display: flex; align-items: center; gap: 14px; }
+.stepper button { width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--border-strong); background: var(--surface); font-size: 22px; font-weight: 700; cursor: pointer; }
+.stepper button:disabled { opacity: .4; cursor: not-allowed; }
+.stepper b { font-size: 22px; min-width: 28px; text-align: center; color: var(--text); }
+
+/* settings-style switch on Profile (#12) */
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.switch { width: 52px; height: 30px; border-radius: 15px; border: 0; background: var(--border-strong); position: relative; cursor: pointer; flex: none; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.switch.on { background: var(--teal); }
+.switch.on::after { transform: translateX(22px); }
+.field-error { color: var(--danger); font-size: 13.5px; font-weight: 600; }
+
+/* desktop and projector: two columns of plans (#28) */
+@media (min-width: 900px) {
+  .app:has(.content.wide) { max-width: 940px; }
+  .content.wide .plan-list { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .content.wide .plan-list > .plan-card { margin: 0; }
+}
+/* both switches fit on one line, even on a small phone (#2) */
+.controls { flex-wrap: nowrap; }
+.controls .seg button { padding: 7px 11px; font-size: 13.5px; }
+@media (max-width: 360px) { .controls .seg button { padding: 7px 8px; } }

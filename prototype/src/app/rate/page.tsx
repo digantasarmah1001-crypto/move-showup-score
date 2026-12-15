@@ -7,7 +7,7 @@ import { useDB } from "@/lib/useDB";
 import { attendees, planById, scoreOf, submitRatings } from "@/lib/store";
 import { Avatar, DemoTag } from "@/components/ui";
 
-type Verdict = { showedUp: boolean; stars: number };
+type Verdict = { showedUp: boolean | null; stars: number }; // null = not answered yet
 
 function Stars({ value, onChange, name }: { value: number; onChange: (n: number) => void; name: string }) {
   return (
@@ -30,15 +30,16 @@ function RateForm() {
   const plan = planById(db, id);
   if (!plan || !db.me) return <p>Plan not found.</p>;
   const others = attendees(db, plan).filter((u) => u.id !== db.me);
-  const v = (uid: string): Verdict => verdicts[uid] ?? { showedUp: true, stars: 0 };
+  const v = (uid: string): Verdict => verdicts[uid] ?? { showedUp: null, stars: 0 }; // nobody is pre-marked as "came"
   const set = (uid: string, patch: Partial<Verdict>) => setVerdicts((s) => ({ ...s, [uid]: { ...v(uid), ...patch } }));
-  const ready = others.length > 0 && others.every((u) => !v(u.id).showedUp || v(u.id).stars > 0);
-  const missing = others.filter((u) => v(u.id).showedUp && v(u.id).stars === 0).length;
+  const unanswered = others.filter((u) => v(u.id).showedUp === null).length;
+  const missing = others.filter((u) => v(u.id).showedUp === true && v(u.id).stars === 0).length;
+  const ready = others.length > 0 && unanswered === 0 && missing === 0;
 
   async function send() {
     const before = scoreOf(db!, db!.me!).score;
     setSending(true);
-    const ok = await submitRatings(plan!.id, others.map((u) => ({ rateeId: u.id, showedUp: v(u.id).showedUp, stars: v(u.id).showedUp ? v(u.id).stars : null })));
+    const ok = await submitRatings(plan!.id, others.map((u) => ({ rateeId: u.id, showedUp: v(u.id).showedUp === true, stars: v(u.id).showedUp ? v(u.id).stars : null })));
     setSending(false);
     if (!ok) return; // the draft stays, so nothing is lost
     clearDraft(`rate-${plan!.id}`);
@@ -57,16 +58,15 @@ function RateForm() {
         <div key={u.id} className="card rate-row" data-testid={`rate-${u.id}`}>
           <div className="person"><Avatar user={u} size={40} /><b className="grow">{u.name}{u.demo && <DemoTag />}</b>{u.id === plan.hostId ? <span className="muted small">host</span> : null}</div>
           <div className="seg2">
-            <button type="button" className={`came ${v(u.id).showedUp ? "on" : ""}`} onClick={() => set(u.id, { showedUp: true })}>✓ Came</button>
-            <button type="button" className={`no ${!v(u.id).showedUp ? "on" : ""}`} onClick={() => set(u.id, { showedUp: false })} data-testid={`noshow-${u.id}`}>Didn&apos;t come</button>
+            <button type="button" className={`came ${v(u.id).showedUp === true ? "on" : ""}`} aria-pressed={v(u.id).showedUp === true} onClick={() => set(u.id, { showedUp: true })} data-testid={`came-${u.id}`}>{v(u.id).showedUp === true ? "✓ Came" : "Came"}</button>
+            <button type="button" className={`no ${v(u.id).showedUp === false ? "on" : ""}`} aria-pressed={v(u.id).showedUp === false} onClick={() => set(u.id, { showedUp: false })} data-testid={`noshow-${u.id}`}>Didn&apos;t come</button>
           </div>
-          {v(u.id).showedUp
-            ? <Stars value={v(u.id).stars} onChange={(n) => set(u.id, { stars: n })} name={u.id} />
-            : <p className="muted small">A no-show lowers their show-up score, not yours. No stars needed.</p>}
+          {v(u.id).showedUp === true && <Stars value={v(u.id).stars} onChange={(n) => set(u.id, { stars: n })} name={u.id} />}
+          {v(u.id).showedUp === false && <p className="muted small">A no-show lowers their show-up score, not yours. No stars needed.</p>}
         </div>
       ))}
       <div className="sticky-bar">
-        {!ready && missing > 0 && <div className="hint">Give stars to {missing} more {missing === 1 ? "person" : "people"}</div>}
+        {!ready && others.length > 0 && <div className="hint">{unanswered > 0 ? `Say whether ${unanswered === 1 ? "1 person" : `${unanswered} people`} came` : `Give stars to ${missing} more ${missing === 1 ? "person" : "people"}`}</div>}
         <button className="btn" disabled={!ready || sending} onClick={send} data-testid="send-ratings">{sending ? "Sending…" : "Send"}</button>
       </div>
     </div>

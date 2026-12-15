@@ -7,7 +7,7 @@ import { useDB } from "@/lib/useDB";
 import { SignIn } from "@/components/SignIn";
 import { useEffect, useState } from "react";
 
-const AREAS = ["Poblenou", "Barceloneta", "Gràcia", "El Born", "Eixample", "Sants"];
+import { AREAS } from "@/lib/places";
 
 export default function JoinPage() {
   const db = useDB();
@@ -40,8 +40,8 @@ function Profile() {
   return (
     <div className="stack">
       <div>
-        <h1>Join MOVE!</h1>
-        <p className="muted">Takes about a minute. Then you&apos;ll see plans starting soon near you.</p>
+        <h1>About you</h1>
+        <p className="muted">{REMOTE ? "Step 2 of 2. " : ""}Your first name, neighbourhood and an ID check. Then you&apos;ll see plans starting soon.</p>
       </div>
 
       <label className="field">
@@ -58,11 +58,11 @@ function Profile() {
       <div className="card">
         <div className="row-between"><b className="with-ic"><Icon name="id" /> ID check</b><span className="tag">demo</span></div>
         <p className="small" style={{ marginTop: 6 }}><b>Why:</b> so everyone you meet is a real, verified person. Only “verified” is kept; the photo is deleted.</p>
-        <p className="muted small" style={{ marginTop: 4 }}>In this prototype the check is simulated: nothing is collected.</p>
+        <p className="muted small" style={{ marginTop: 4 }}>For now the check is simulated: nothing is collected or stored.</p>
         {idState !== "done" && (
           <label className="check small">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} data-testid="consent" />
-            I agree to an ID + selfie check. A free check without a selfie is also available.
+            I agree to an ID and selfie check.
           </label>
         )}
         {idState === "none" && d.idState !== "checking" && <button className="btn ghost sm" disabled={!consent} onClick={verify} data-testid="verify">Verify my ID</button>}
@@ -74,7 +74,7 @@ function Profile() {
         {!ready && <div className="hint">{name.trim().length < 2 ? "Add your first name" : "Verify your ID to continue"}</div>}
         <button className="btn" disabled={!ready || saving} data-testid="continue" onClick={async () => {
           setSaving(true);
-          // The page moves on to Tonight by itself once the profile exists (see JoinPage).
+          // The page moves on to Today by itself once the profile exists (see JoinPage).
           const ok = await signUp(name, area, true);
           setSaving(false);
           if (ok) clearDraft("join");

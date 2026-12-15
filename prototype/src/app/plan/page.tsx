@@ -1,37 +1,54 @@
 "use client";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef, useState, ViewTransition } from "react";
+import { Suspense, useEffect, useRef, ViewTransition } from "react";
+import dynamic from "next/dynamic";
 import { useDB } from "@/lib/useDB";
 import {
   attendees, cancelPlan, checkIn, checkInState, CHECKIN_OPENS_MIN, hasCheckedIn, isAttending, isCompletedFor,
-  joinPlan, jumpToStart, LATE_CANCEL_MIN, myJoin, myRatingsFor, now, planById, scoreOf, showUpCount, spotsLeft, track, userById,
+  joinPlan, jumpToStart, LATE_CANCEL_MIN, myJoin, myRatingsFor, now, planById, REMOTE, showUpCount, spotsLeft, track, userById,
 } from "@/lib/store";
-import { Avatar, DemoTag, ScoreRing, TrustChip, scoreForDisplay } from "@/components/ui";
+import { Avatar, DemoTag, Empty, TrustChip } from "@/components/ui";
 import { clock, relative } from "@/lib/format";
 import { Icon } from "@/components/Icon";
-import dynamic from "next/dynamic";
 import { directionsUrl, distanceKm, formatDistance, useMyPosition } from "@/lib/location";
-import { REMOTE } from "@/lib/store";
-
-const PlanMap = dynamic(() => import("@/components/PlanMap").then((m) => m.PlanMap), { ssr: false, loading: () => <div className="skel" style={{ height: 170 }} /> });
+import { useDemoTools } from "@/lib/demo";
+import { useChatSeen } from "@/lib/chatSeen";
 import { showToast } from "@/lib/toast";
 import { photoCredit, photoSrc } from "@/lib/photos";
+import type { Plan } from "@/lib/types";
+
+const PlanMap = dynamic(() => import("@/components/PlanMap").then((m) => m.PlanMap), { ssr: false, loading: () => <div className="skel" style={{ height: 170 }} /> });
+
+// "Add to calendar": a Google Calendar event the person saves themselves (no reminder is promised by MOVE!).
+function calendarUrl(plan: Plan) {
+  const fmt = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const q = new URLSearchParams({
+    action: "TEMPLATE", text: `${plan.title} (MOVE!)`, dates: `${fmt(plan.startsAt)}/${fmt(plan.startsAt + 2 * 3600_000)}`,
+    location: `${plan.place}, ${plan.area}, Barcelona`, details: `Plan on MOVE!: ${window.location.href}`,
+  });
+  return `https://calendar.google.com/calendar/render?${q}`;
+}
 
 function PlanDetail() {
   const id = useSearchParams().get("id") ?? "";
   const db = useDB();
   const viewed = useRef(false);
-  const [justJoined, setJustJoined] = useState(false);
   const where = useMyPosition();
+  const demoTools = useDemoTools();
+  const seen = useChatSeen();
   useEffect(() => { if (db && id && !viewed.current) { viewed.current = true; track("view_plan", { planId: id }); } }, [db, id]);
   if (!db) return null;
   const plan = planById(db, id);
-  if (!plan) return <div className="stack"><p>Plan not found.</p><Link href="/" className="accent">Back to tonight</Link></div>;
+  if (!plan) return (
+    <div className="stack">
+      <h1>This plan isn&apos;t here</h1>
+      <Empty>It may have ended, or the link is wrong.<br /><Link href="/" style={{ color: "var(--coral-text)", fontWeight: 800 }}>See plans starting soon</Link></Empty>
+    </div>
+  );
 
   const t = now(db);
   const host = userById(db, plan.hostId)!;
-  const hostScore = scoreOf(db, host.id);
   const hc = showUpCount(db, host.id);
   const people = attendees(db, plan);
   const left = spotsLeft(db, plan);
@@ -43,17 +60,19 @@ function PlanDetail() {
   const rated = myRatingsFor(db, plan.id).length > 0;
   const completed = db.me ? isCompletedFor(db, plan.id, db.me) : false;
   const lateIfCancelNow = plan.startsAt - t < LATE_CANCEL_MIN * 60_000;
+  const unread = (db.lastMessage?.[plan.id] ?? 0) > (seen[plan.id] ?? 0);
+  const opensAt = clock(plan.startsAt - CHECKIN_OPENS_MIN * 60_000);
 
-  function doJoin() {
-    joinPlan(plan!.id);
-    setJustJoined(true);
-    showToast(`You're in: ${plan!.title}, ${clock(plan!.startsAt)}`);
-  }
   function leave() {
     const msg = lateIfCancelNow
-      ? "Leave this plan? It starts in under 2 h, so this counts as a late cancel: half a show-up on your score."
-      : "Leave this plan? It starts in more than 2 h, so your score isn't affected.";
+      ? "Leave this plan? It starts in under 2 hours, so this counts as a late cancel: half a show-up on your score."
+      : "Leave this plan? It starts in more than 2 hours, so your score isn't affected.";
     if (confirm(msg)) { cancelPlan(plan!.id); showToast("You left the plan"); }
+  }
+  function report() {
+    if (!confirm("Report this plan to the MOVE! team? They'll see the plan and that you reported it.")) return;
+    track("report", { planId: plan!.id });
+    showToast("Reported. The team will review this plan.");
   }
   async function share() {
     const url = window.location.href;
@@ -69,17 +88,12 @@ function PlanDetail() {
   else if (!attending) bar = (
     <>
       <div className="hint">{left === 0 ? "This plan is full" : `${left} spot${left > 1 ? "s" : ""} left · free to join`}</div>
-      <button className="btn" disabled={left === 0} data-testid="join" onClick={doJoin}>{left === 0 ? "Plan is full" : "Join plan"}</button>
+      <button className="btn" disabled={left === 0} data-testid="join" onClick={() => joinPlan(plan.id)}>{left === 0 ? "Plan is full" : "Join plan"}</button>
     </>
   );
   else if (checked && !rated) bar = <Link href={`/rate?id=${plan.id}`} className="btn" data-testid="go-rate">Rate the group</Link>;
   else if (!checked && ci === "open") bar = <button className="btn trust" data-testid="checkin" onClick={() => checkIn(plan.id)}><Icon name="pin" /> I&apos;m here, check in</button>;
-  else if (!checked && ci === "early") bar = (
-    <>
-      <div className="hint">{iAmHost ? "You're hosting ✓" : "You're in ✓"} · reminder 1 h before</div>
-      <button className="btn" disabled>Check-in opens at {clock(plan.startsAt - CHECKIN_OPENS_MIN * 60_000)}</button>
-    </>
-  );
+  else if (!checked && ci === "early") bar = <button className="btn" disabled>Check-in opens at {opensAt}</button>;
   else bar = <button className="btn" disabled>Check-in closed</button>;
 
   return (
@@ -89,85 +103,76 @@ function PlanDetail() {
           {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
           <img src={photoSrc(plan)} alt="" className="photo" />
         </ViewTransition>
-        <span className="chip"><Icon name="clock" /> {relative(plan.startsAt, t)} · {clock(plan.startsAt)}</span>
         <span className="cat-badge" aria-hidden>{plan.category}</span>
         {photoCredit(plan) && <Link href="/credits" className="credit">Photo: {photoCredit(plan).author} · {photoCredit(plan).license}</Link>}
       </div>
       <div>
         <h1>{plan.title}</h1>
-        <p className="muted with-ic"><Icon name="pin" /> {plan.place}, {plan.area}</p>
+        <div className="facts">
+          <span className="with-ic"><Icon name="clock" /> <b>{clock(plan.startsAt)}</b> {relative(plan.startsAt, t)}</span>
+          <span className="with-ic"><Icon name="pin" /> {plan.place}, {plan.area}</span>
+        </div>
       </div>
 
-      {justJoined && attending && !completed && (
-        <div className="card ok celebrate" data-testid="joined">
-          <div className="burst"><Icon name="check" size={40} /></div>
-          <b>You&apos;re in</b>
-          <p className="small muted">We&apos;ll remind you 1 h before. See you at {clock(plan.startsAt)}.</p>
-        </div>
-      )}
-      {!justJoined && attending && !completed && (
-        <div className="card ok" data-testid="joined"><b>{iAmHost ? "You're hosting ✓" : "You're in ✓"}</b>
-          <p className="small muted">Can&apos;t make it? Leaving more than 2 h before doesn&apos;t affect your score.</p></div>
-      )}
-
-      <div className="card host">
-        <Avatar user={host} size={52} />
-        <div className="grow">
-          <div style={{ fontWeight: 800, fontSize: 17 }}>{iAmHost ? "Hosted by you" : `Hosted by ${host.name}`}{host.demo && <DemoTag />} <TrustChip db={db} userId={host.id} /></div>
-          <div className="small"><span className="verified">✓ ID verified</span></div>
-          <div className="small muted">
-            {hc.total === 0 ? "New member: no plans yet" : <>Showed up <b style={{ color: "var(--text)" }}>{hc.shows} of {hc.total}</b> plans · rated {hostScore.bayes.toFixed(1)} ★</>}
+      {attending && !completed && (
+        <div className="card ok status" data-testid="joined">
+          <div><b>{iAmHost ? "You're hosting ✓" : "You're in ✓"}</b>
+            <span className="small muted"> Check-in opens at {opensAt}, half an hour before.</span></div>
+          <div className="status-actions">
+            <a className="btn ghost sm" href={calendarUrl(plan)} target="_blank" rel="noopener noreferrer" data-testid="calendar"><Icon name="clock" /> Add to calendar</a>
+            {REMOTE && <Link className="btn ghost sm" href={`/chat?id=${plan.id}`} data-testid="open-chat">Group chat{unread && <span className="dot" aria-label="new messages" />}</Link>}
           </div>
         </div>
-        <ScoreRing score={scoreForDisplay(db, host.id)} size={54} stroke={6} />
-      </div>
+      )}
 
       {plan.lat !== undefined && plan.lng !== undefined && (
         <section className="stack-sm">
           <h2 style={{ marginTop: 4 }}>Where you meet</h2>
           <PlanMap pins={[{ plan, label: plan.place }]} me={where.pos} height={170} interactive={false} />
           <div className="row-between small">
-            <span className="muted">{plan.place}{where.pos ? ` · ${formatDistance(distanceKm(where.pos, [plan.lat, plan.lng]))}` : ""}</span>
+            <span className="muted">{where.pos ? formatDistance(distanceKm(where.pos, [plan.lat, plan.lng])) : "Walking directions open in Google Maps"}</span>
             <a className="btn ghost sm" style={{ width: "auto", padding: "8px 14px" }} href={directionsUrl(plan.lat, plan.lng)} target="_blank" rel="noopener noreferrer" data-testid="directions">Directions</a>
           </div>
         </section>
       )}
 
-      {REMOTE && attending && (
-        <Link href={`/chat?id=${plan.id}`} className="card row-between" data-testid="open-chat">
-          <span className="grow"><b>Group chat</b><br /><span className="small muted">Only the people in this plan can read it</span></span>
-          <span aria-hidden style={{ fontSize: 22, color: "var(--faint)" }}>›</span>
-        </Link>
-      )}
-
       <section>
         <h2>Who&apos;s going · {people.length} of {plan.spots}</h2>
         <div className="card people">
-          {people.map((u) => (
-            <div key={u.id} className="person">
-              <Avatar user={u} size={38} />
-              <span className="grow"><b>{u.id === db.me ? "You" : u.name}</b>{u.demo && <DemoTag />}{u.id === plan.hostId ? <span className="muted small"> · host</span> : null}</span>
-              <TrustChip db={db} userId={u.id} />
-            </div>
-          ))}
+          {people.map((u) => {
+            const isHost = u.id === plan.hostId;
+            return (
+              <div key={u.id} className={`person ${isHost ? "host-row" : ""}`}>
+                <Avatar user={u} size={isHost ? 46 : 38} />
+                <span className="grow">
+                  <b>{u.id === db.me ? "You" : u.name}</b>{u.demo && <DemoTag />}{isHost ? <span className="muted small"> · host</span> : null}
+                  {isHost && <span className="small muted" style={{ display: "block" }}>
+                    {hc.total === 0 ? "New host, no plans yet" : <>Showed up to <b style={{ color: "var(--text)" }}>{hc.shows} of {hc.total}</b> plans</>}
+                  </span>}
+                </span>
+                <TrustChip db={db} userId={u.id} />
+              </div>
+            );
+          })}
           {left > 0 && <div className="person faint small"><span className="avatar" style={{ width: 38, height: 38, background: "var(--surface-2)", color: "var(--faint)", border: "1.5px dashed var(--border-strong)" }}>+</span>{left} spot{left > 1 ? "s" : ""} open</div>}
         </div>
+        <p className="note" style={{ marginTop: 8 }}>Everyone here passed the ID check.</p>
       </section>
 
-      <div className="grid2">
-        <button className="btn ghost sm" onClick={share} data-testid="share"><Icon name="share" /> Share</button>
-        <button className="btn ghost sm" onClick={() => { track("report", { planId: plan.id }); showToast("Reported. We'll review it (demo)."); }}><Icon name="flag" /> Report</button>
-      </div>
+      <button className="btn ghost sm" onClick={share} data-testid="share"><Icon name="share" /> Share with a friend</button>
 
-      {attending && !checked && ci === "early" && (
+      {demoTools && attending && !checked && ci === "early" && (
         <div className="demo">
           <span className="tag">demo</span> Testing now? Skip ahead to the plan&apos;s start:
           <button className="btn ghost sm" style={{ marginTop: 8 }} data-testid="jump" onClick={() => jumpToStart(plan.id)}><Icon name="forward" /> Jump to start time</button>
         </div>
       )}
-      {!iAmHost && join?.status === "joined" && ci !== "closed" && !checked && (
-        <button className="linkbtn danger" data-testid="cancel" onClick={leave}>Leave plan</button>
-      )}
+      <div className="row-between">
+        <button className="linkbtn" style={{ margin: 0 }} onClick={report} data-testid="report"><Icon name="flag" /> Report this plan</button>
+        {!iAmHost && join?.status === "joined" && ci !== "closed" && !checked && (
+          <button className="linkbtn danger" style={{ margin: 0 }} data-testid="cancel" onClick={leave}>Leave plan</button>
+        )}
+      </div>
 
       <div className="sticky-bar">{bar}</div>
     </div>

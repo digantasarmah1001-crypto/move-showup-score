@@ -1,12 +1,14 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { useDemoTools } from "@/lib/demo";
+import { recovery } from "@/lib/remote";
+import { NewPassword } from "./SignIn";
 import { useDB, useSaving } from "@/lib/useDB";
 import { me, resetClock } from "@/lib/store";
 import { canLeave } from "@/lib/guard";
 import { hideToast, useToast } from "@/lib/toast";
-import { Avatar } from "./ui";
 
 const OPEN_ROUTES = ["/welcome", "/join", "/tester", "/admin"];
 const TAB_ROUTES = ["/", "/plans", "/me"];
@@ -51,23 +53,22 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   // Each new screen starts at the top (the browser otherwise keeps the old scroll position).
   useEffect(() => { window.scrollTo(0, 0); }, [path]);
 
-  // The + Post button hides while scrolling down through plans, so it never covers a card's Join.
-  const [fabHidden, setFabHidden] = useState(false);
-  useEffect(() => {
-    let last = window.scrollY;
-    const onScroll = () => { const y = window.scrollY; setFabHidden(y > last && y > 80); last = y; };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  const demoTools = useDemoTools();
+  const recovering = useSyncExternalStore(recovery.subscribe, recovery.active, () => false);
+  // Testing tools off: the clock goes back to real time.
+  useEffect(() => { if (!demoTools && db && db.clockOffset !== 0) resetClock(); }, [demoTools, db]);
 
   // Skeleton screen while the local data loads (feels faster than a spinner).
   if (!db || (!user && !open)) return <div className="app"><div className="loading"><div className="skel" /><div className="skel" /></div></div>;
+
+  // Came back from a password-reset link: choose the new password before anything else.
+  if (recovering && db.account) return <div className="app"><main className="content"><NewPassword /></main><ToastHost /></div>;
 
   // The welcome screen is the first thing the app shows: full screen, no header or tabs.
   if (path.startsWith("/welcome")) return <div className="app app-welcome">{children}</div>;
 
   const isTab = TAB_ROUTES.includes(path);
-  const showBack = path !== "/";
+  const showBack = !isTab; // tab pages are top level: no back arrow
   const stickyPage = path.startsWith("/plan?") || path === "/plan" || path.startsWith("/rate") || path.startsWith("/chat") || path.startsWith("/new") || path.startsWith("/join");
   const goBack = () => {
     if (!canLeave()) return;
@@ -83,25 +84,17 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <img src={`${process.env.NEXT_PUBLIC_BASE_PATH}/logo.svg`} alt="" width={28} height={28} /> MOVE!
         </Link>
         {saving && <span className="saving small muted" data-saving role="status">Saving…</span>}
-        {user && (
-          <Link href="/me" className="me-chip" aria-label="My profile and show-up score">
-            <Avatar user={user} size={32} />
-          </Link>
-        )}
       </header>
-      {db.clockOffset !== 0 && (
+      {demoTools && db.clockOffset !== 0 && (
         <div className="demo-bar">
-          <span className="tag">demo</span> App clock moved forward {Math.round(db.clockOffset / 60000)} min
-          <button onClick={resetClock}>back to real time</button>
+          <span className="tag">demo</span> Clock moved {Math.round(db.clockOffset / 60000)} min ahead
+          <button onClick={resetClock}>Back to real time</button>
         </div>
       )}
-      <main className={`content ${stickyPage ? "has-sticky" : ""}`}><div key={path} className={`page ${isTab ? "" : "slide"}`}>{children}</div></main>
-      {user && path === "/" && (
-        <Link href="/new" className={`fab ${fabHidden ? "hide" : ""}`} data-testid="post-cta" aria-label="Post a plan"><span className="plus">+</span> Post</Link>
-      )}
+      <main className={`content ${stickyPage ? "has-sticky" : ""} ${path === "/" || path === "/plans" ? "wide" : ""}`}><div key={path} className={`page ${isTab ? "" : "slide"}`}>{children}</div></main>
       {user && isTab && (
         <nav className="tabbar" aria-label="Main">
-          <Link href="/" className={path === "/" ? "on" : ""}>{Icon.tonight}Tonight</Link>
+          <Link href="/" className={path === "/" ? "on" : ""}>{Icon.tonight}Today</Link>
           <Link href="/plans" className={path.startsWith("/plans") ? "on" : ""} data-testid="tab-plans">{Icon.plans}My plans</Link>
           <Link href="/me" className={path.startsWith("/me") ? "on" : ""} data-testid="tab-profile">{Icon.profile}Profile</Link>
         </nav>

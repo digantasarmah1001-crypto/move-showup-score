@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useDB } from "@/lib/useDB";
-import { northStar, REMOTE } from "@/lib/store";
+import { me, northStar, REMOTE } from "@/lib/store";
+import { clock } from "@/lib/format";
 import { supabase } from "@/lib/remote";
 
 // Analytics funnel (HW3): the five key events, counted per person across everyone, for the MOVE! team.
@@ -15,33 +16,38 @@ const STEPS = [
 ];
 type Row = { step: string; people: number; total: number };
 type Stars = { signups: number; completed_plans: number };
+type Report = { at: string; plan_title: string; plan_id: string | null; reported_by: string };
 
 export default function Admin() {
   const db = useDB();
   const [days, setDays] = useState(14);
-  const [data, setData] = useState<{ rows: Row[]; stars: Stars } | null>(null);
+  const [data, setData] = useState<{ rows: Row[]; stars: Stars; reports: Report[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const signedIn = !!db?.me;
+  // Known from the profile already loaded: no waiting on the server to say "not for you".
+  const isTeam = !REMOTE || !!(db && me(db)?.admin);
 
   useEffect(() => {
-    if (!REMOTE || !signedIn) return;
+    if (!REMOTE || !signedIn || !isTeam) return;
     let live = true;
-    Promise.all([supabase!.rpc("admin_funnel", { p_days: days }), supabase!.rpc("admin_north_stars", { p_days: days })]).then(([f, n]) => {
+    Promise.all([supabase!.rpc("admin_funnel", { p_days: days }), supabase!.rpc("admin_north_stars", { p_days: days }), supabase!.rpc("admin_reports", { p_days: days })]).then(([f, n, r]) => {
       if (!live) return;
       if (f.error || n.error) { setError((f.error ?? n.error)!.message); return; }
       setError(null);
-      setData({ rows: (f.data as Row[]).map((r) => ({ ...r, people: Number(r.people), total: Number(r.total) })), stars: (n.data as Stars[])[0] });
+      setData({ rows: (f.data as Row[]).map((x) => ({ ...x, people: Number(x.people), total: Number(x.total) })), stars: (n.data as Stars[])[0], reports: r.error ? [] : (r.data as Report[]) });
     });
     return () => { live = false; };
-  }, [days, signedIn]);
+  }, [days, signedIn, isTeam]);
 
   if (!db) return null;
   if (!signedIn) return <div className="stack"><h1>Analytics funnel</h1><p className="muted">Sign in with a team account to see this page.</p><Link href="/join" className="btn">Sign in</Link></div>;
+  if (!isTeam) return <div className="stack"><h1>Analytics funnel</h1><div className="card"><b>This page is only for the MOVE! team.</b></div><Link href="/" className="btn ghost">Back to plans</Link></div>;
 
   // Browser-only mode (HW2): the same funnel, counted from this device's events.
   const view = REMOTE ? data : {
     rows: STEPS.map((s) => ({ step: s.key, people: db.events.some((e) => e.name === s.key) ? 1 : 0, total: db.events.filter((e) => e.name === s.key).length })),
     stars: { signups: northStar(db).signups, completed_plans: northStar(db).completedPlans },
+    reports: [] as Report[],
   };
 
   return (
@@ -53,7 +59,7 @@ export default function Admin() {
       <div className="chips">
         {[7, 14, 30].map((d) => <button key={d} className={`pill ${days === d ? "on" : ""}`} onClick={() => setDays(d)}>{d} days</button>)}
       </div>
-      {error && <div className="card"><b>This page is for the MOVE! team.</b><p className="small muted" style={{ marginTop: 6 }}>Ask the team to mark your account as admin in Supabase (profiles, is_admin).</p></div>}
+      {error && <div className="card" role="alert"><b>Couldn&apos;t load the numbers.</b><p className="small muted" style={{ marginTop: 6 }}>Check your connection and open this page again.</p></div>}
       {!error && !view && <div className="skel" style={{ height: 260 }} />}
       {!error && view && (
         <>
@@ -74,6 +80,19 @@ export default function Admin() {
                 </div>
               );
             })}
+          </section>
+          <section>
+            <h2>Reported plans</h2>
+            {view.reports.length === 0 ? <p className="small muted">No reports in the last {days} days.</p> : (
+              <div className="card people" data-testid="reports">
+                {view.reports.map((r, i) => (
+                  <div key={i} className="person">
+                    <span className="grow">{r.plan_id ? <Link href={`/plan?id=${r.plan_id}`}><b>{r.plan_title}</b></Link> : <b>{r.plan_title}</b>}
+                      <span className="small muted" style={{ display: "block" }}>Reported by {r.reported_by} · {new Date(r.at).toLocaleDateString("en-GB")} {clock(new Date(r.at).getTime())}</span></span>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
           <p className="small muted">Demo people never count. Events are stored in the database (events table) as people use the app.</p>
         </>
