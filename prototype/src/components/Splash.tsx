@@ -16,6 +16,7 @@ export function sceneFor(t: number): Scene {
 }
 
 // Once per app open: a new tab or reopening the app shows it again, moving around inside the app does not.
+export const clearPendingSplash = () => document.documentElement.classList.remove("splash-pending");
 export const splashSeen = () => { try { return sessionStorage.getItem(SEEN_KEY) === "1"; } catch { return true; } };
 const markSeen = () => { try { sessionStorage.setItem(SEEN_KEY, "1"); } catch { /* private mode */ } };
 
@@ -34,6 +35,7 @@ export function Splash({ t, onDone }: { t: number; onDone: () => void }) {
   }, [onDone]);
 
   useEffect(() => {
+    document.documentElement.classList.remove("splash-pending"); // the real welcome screen is up now
     markSeen();
     ref.current?.focus();
     const timer = window.setTimeout(close, 2400);
