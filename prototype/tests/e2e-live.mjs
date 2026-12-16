@@ -5,7 +5,8 @@ import { createRequire } from "node:module";
 const { chromium, devices } = createRequire(import.meta.url)("playwright");
 
 const BASE = process.argv[2] ?? "http://localhost:3100/";
-// The demo plan the test joins: Padel 2 v 2, or another one with PLAN=<id> when Padel is busy with real people.
+// The demo plan the test joins: Padel 2 v 2, or another one with PLAN=<id> when Padel is busy.
+// Pick a demo plan with no real people in it: the test chats, blocks and rates everyone in the plan.
 const PADEL = process.env.PLAN || "00000000-0000-4000-8000-0000000000a3";
 const stamp = Date.now().toString(36);
 const accounts = [`move.test.${stamp}.a@example.com`, `move.test.${stamp}.b@example.com`];
@@ -178,7 +179,7 @@ await A.t("go-rate").click();
 await A.t("send-ratings").waitFor();
 for (const c of await A.page.locator('[data-testid^="came-"]').all()) await c.click();
 for (const s of await A.page.locator('[data-testid^="star-"][data-testid$="-5"]').all()) await s.click();
-const beaNoShow = A.page.locator('[data-testid^="noshow-"]:not([data-testid*="-00000000-0000-4000-8000-00000000000"])').first();
+const beaNoShow = A.page.locator(".rate-row", { hasText: "Bea" }).locator('[data-testid^="noshow-"]');
 let asked = "";
 A.page.once("dialog", (d) => { asked = d.message(); void d.accept(); });
 await beaNoShow.click();
