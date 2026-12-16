@@ -379,12 +379,7 @@ a.card.row-between { justify-content: flex-start; }
 .switch.on::after { transform: translateX(22px); }
 .field-error { color: var(--danger); font-size: 13.5px; font-weight: 600; }
 
-/* desktop and projector: two columns of plans (#28) */
-@media (min-width: 900px) {
-  .app:has(.content.wide) { max-width: 940px; }
-  .content.wide .plan-list { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .content.wide .plan-list > .plan-card { margin: 0; }
-}
+/* MOVE! is a phone app: on a desktop every page stays the phone-width column in the middle. */
 /* both switches fit on one line, even on a small phone (#2) */
 .controls { flex-wrap: nowrap; }
 .controls .seg button { padding: 7px 11px; font-size: 13.5px; }

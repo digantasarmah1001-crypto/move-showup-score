@@ -98,7 +98,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <button onClick={resetClock}>Back to real time</button>
         </div>
       )}
-      <main className={`content ${stickyPage ? "has-sticky" : ""} ${path === "/" || path === "/plans" ? "wide" : ""}`}><div key={path} className={`page ${isTab ? "" : "slide"}`}>{children}</div></main>
+      <main className={`content ${stickyPage ? "has-sticky" : ""}`}><div key={path} className={`page ${isTab ? "" : "slide"}`}>{children}</div></main>
       {user && isTab && (
         <nav className="tabbar" aria-label="Main">
           <Link href="/" className={path === "/" ? "on" : ""}>{Icon.tonight}Today</Link>
