@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Schibsted_Grotesk } from "next/font/google";
+import { Kaushan_Script, Schibsted_Grotesk } from "next/font/google";
 import Shell from "@/components/Shell";
 import "./globals.css";
 
 const sans = Schibsted_Grotesk({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-sans", display: "swap" });
+// Brush script for the welcome screen's tagline only.
+const script = Kaushan_Script({ subsets: ["latin"], weight: "400", variable: "--font-script", display: "swap" });
 
 export const metadata: Metadata = {
   title: "MOVE! · Plans starting soon",
@@ -20,7 +22,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={sans.variable}>
+    <html lang="en" className={`${sans.variable} ${script.variable}`}>
       <body>
         <Shell>{children}</Shell>
       </body>

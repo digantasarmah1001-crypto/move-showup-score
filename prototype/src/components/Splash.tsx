@@ -19,7 +19,7 @@ export function sceneFor(t: number): Scene {
 export const splashSeen = () => { try { return sessionStorage.getItem(SEEN_KEY) === "1"; } catch { return true; } };
 const markSeen = () => { try { sessionStorage.setItem(SEEN_KEY, "1"); } catch { /* private mode */ } };
 
-// Welcome back screen for members: a blurred Barcelona scene for the time of day, then the app.
+// Welcome back screen for members: a Barcelona photo for the time of day, low on the screen, with the brand in the sky above it.
 export function Splash({ t, onDone }: { t: number; onDone: () => void }) {
   const scene = sceneFor(t);
   const [leaving, setLeaving] = useState(false);
@@ -47,11 +47,13 @@ export function Splash({ t, onDone }: { t: number; onDone: () => void }) {
       aria-label="Welcome to MOVE!" tabIndex={-1} onClick={close} data-testid="splash" data-scene={scene}>
       {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
       <img className="splash-bg" src={`${BASE}/img/scene-${scene}.jpg`} alt="" />
-      <div className="splash-inner">
-        {/* eslint-disable-next-line @next/next/no-img-element -- static export, tiny SVG */}
-        <img className="splash-logo" src={`${BASE}/logo.svg`} alt="" width={64} height={64} />
-        <h1>Welcome to MOVE!</h1>
-        <p>Let&apos;s get meeting!</p>
+      <div className="splash-brand">
+        <div className="splash-mark">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static export, tiny SVG */}
+          <img className="splash-logo" src={`${BASE}/logo.svg`} alt="" width={84} height={84} />
+          <span className="splash-name">MOVE!</span>
+        </div>
+        <p className="splash-tagline" aria-label="Let's start meeting"><span>Let&apos;s start</span><span>meeting</span></p>
       </div>
       <span className="splash-skip">Tap to continue</span>
     </div>

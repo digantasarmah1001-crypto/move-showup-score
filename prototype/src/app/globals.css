@@ -400,24 +400,27 @@ h1 { letter-spacing: -.5px; }
 .brand, .welcome-logo, .splash h1 { font-weight: 700; }
 .plan-card:hover { box-shadow: var(--shadow); }
 
-/* ---------- welcome back screen ---------- */
-.splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  overflow: hidden; color: #fff; text-align: center; cursor: pointer; outline: none; animation: page-fade .35s ease both; transition: opacity .38s ease; }
+/* ---------- welcome back screen: a sharp photo low on the screen, the sky above it, the brand in the sky ---------- */
+.splash { position: fixed; inset: 0; z-index: 100; overflow: hidden; cursor: pointer; outline: none; color: #fff;
+  background: var(--sky); animation: page-fade .35s ease both; transition: opacity .38s ease; }
 .splash.out { opacity: 0; }
-.splash.scene-morning { background: #e9a27a; } .splash.scene-afternoon { background: #7fb3d9; }
-.splash.scene-evening { background: #d9703c; } .splash.scene-night { background: #1b2238; }
-.splash-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(22px) saturate(1.15);
-  transform: scale(1.18); animation: splash-drift 3.2s ease-out both; }
-.splash::after { content: ""; position: absolute; inset: 0; background: rgba(24, 16, 12, .26); }
-.splash.scene-afternoon::after { background: rgba(24, 16, 12, .16); }
-.splash.scene-afternoon .splash-bg { filter: blur(22px) saturate(1.5) brightness(1.08); }
-.splash.scene-night::after { background: rgba(18, 30, 78, .5); }
-.splash-inner { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px; }
-.splash-logo { border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.18); animation: pop .6s cubic-bezier(.2,1.4,.4,1) .1s both; }
-.splash h1 { font-size: 34px; margin: 10px 0 0; color: #fff; text-shadow: 0 2px 18px rgba(0,0,0,.25); animation: rise .6s cubic-bezier(.2,.8,.2,1) .3s both; }
-.splash p { font-size: 19px; font-weight: 500; opacity: .95; text-shadow: 0 2px 14px rgba(0,0,0,.25); animation: rise .6s cubic-bezier(.2,.8,.2,1) .55s both; }
-.splash-skip { position: absolute; z-index: 1; bottom: calc(28px + env(safe-area-inset-bottom)); font-size: 13px; opacity: .8; animation: page-fade .6s ease 1s both; }
-@keyframes splash-drift { from { transform: scale(1.28); } to { transform: scale(1.18); } }
+.splash.scene-morning { --sky: #67a5c6; } .splash.scene-afternoon { --sky: #8b9eaf; }
+.splash.scene-evening { --sky: #4d5768; } .splash.scene-night { --sky: #2f5cae; }
+/* the photo keeps its own width (no stretching, no blur) and melts into the sky colour at its top edge */
+.splash-bg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 46vh; object-fit: cover; object-position: center bottom;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 26%); mask-image: linear-gradient(to bottom, transparent, #000 26%);
+  animation: splash-rise 1.1s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes splash-rise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.splash-brand { position: absolute; left: 0; right: 0; top: max(19vh, calc(env(safe-area-inset-top) + 64px)); display: flex; justify-content: center; align-items: center; gap: 18px; padding: 0 24px; }
+.splash-mark { display: flex; flex-direction: column; align-items: center; gap: 8px; animation: pop .6s cubic-bezier(.2,1.4,.4,1) .1s both; }
+.splash-logo { width: 84px; height: 84px; border-radius: 22px; box-shadow: 0 10px 28px rgba(0,0,0,.18); }
+.splash-name { font-size: 24px; font-weight: 700; letter-spacing: -.3px; text-shadow: 0 1px 10px rgba(0,0,0,.22); }
+.splash-tagline { font-family: var(--font-script), cursive; font-size: 34px; line-height: 1.02; transform: rotate(-6deg); text-shadow: 0 2px 12px rgba(0,0,0,.25);
+  animation: tagline-in .7s cubic-bezier(.2,.8,.2,1) .45s both; }
+.splash-tagline span { display: block; }
+.splash-tagline span + span { margin-left: 22px; }
+@keyframes tagline-in { from { opacity: 0; transform: rotate(-6deg) translateX(-10px); } to { opacity: 1; transform: rotate(-6deg); } }
+.splash-skip { position: absolute; left: 0; right: 0; text-align: center; bottom: calc(22px + env(safe-area-inset-bottom)); font-size: 13px; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.5); animation: page-fade .6s ease 1s both; }
 
 /* directions: the person picks their maps app */
 .maps-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
