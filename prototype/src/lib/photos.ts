@@ -1,4 +1,4 @@
-// Plan photos: real, freely licensed photos (Wikimedia Commons, CC BY / CC BY-SA), cropped to 16:10.
+// Plan photos and welcome-back scenes: real, freely licensed photos (Wikimedia Commons and Flickr, CC BY / CC BY-SA).
 // Every photo is credited on the plan page and on /credits.
 import credits from "./photo-credits.json";
 import type { Category, Plan } from "./types";

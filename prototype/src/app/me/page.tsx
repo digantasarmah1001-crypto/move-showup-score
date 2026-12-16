@@ -44,7 +44,7 @@ function Profile() {
         <div><b style={{ fontSize: 20 }}>{user.name}</b> <span className="verified">✓ ID verified</span></div>
         <div className="muted small">{user.area} · Barcelona</div>
         <ScoreRing score={s.score} size={112} stroke={10} label={isNew ? `Your starting score ${s.score}, private until your third plan` : undefined} />
-        <div data-testid="my-score" style={{ fontWeight: 800 }}>{s.score} · {isNew ? "Your starting score" : s.label}</div>
+        <div data-testid="my-score" style={{ fontWeight: 600 }}>{s.score} · {isNew ? "Your starting score" : s.label}</div>
         {before !== null && Number(before) !== s.score && (
           <div className="delta" data-testid="delta">was {before} → now {s.score} {s.score > Number(before) ? "▲" : "▼"}</div>
         )}

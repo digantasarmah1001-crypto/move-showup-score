@@ -43,7 +43,7 @@ function PlanDetail() {
   if (!plan) return (
     <div className="stack">
       <h1>This plan isn&apos;t here</h1>
-      <Empty>It may have ended, or the link is wrong.<br /><Link href="/" style={{ color: "var(--coral-text)", fontWeight: 800 }}>See plans starting soon</Link></Empty>
+      <Empty>It may have ended, or the link is wrong.<br /><Link href="/" style={{ color: "var(--coral-text)", fontWeight: 600 }}>See plans starting soon</Link></Empty>
     </div>
   );
 
