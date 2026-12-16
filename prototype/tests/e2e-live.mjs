@@ -148,6 +148,13 @@ const going = await B.page.locator(".people .person").filter({ has: B.page.locat
 ok(going >= 2, `task 2: B posted a plan, saved in the database, ${going} people going after demo joins`);
 ok(/\/storage\/v1\/object\/public\/photos\//.test(await B.page.locator(".hero-art .photo").getAttribute("src") ?? ""), "the posted plan shows its own uploaded photo");
 
+// ---- evidence: B checks in too, so A's "didn't come" about B is disputed and doesn't count ----
+await B.page.goto(BASE + `plan/?id=${PADEL}`);
+await B.t("checkin").or(B.t("jump")).first().waitFor({ timeout: 15000 });
+if (await B.t("jump").count()) await B.t("jump").click();
+await B.t("checkin").click();
+await settled(B.page);
+
 // ---- task 3: A checks in and rates ----
 await A.page.goto(BASE + `plan/?id=${PADEL}`);
 await A.t("checkin").or(A.t("jump")).first().waitFor({ timeout: 15000 });
@@ -157,6 +164,11 @@ await A.t("go-rate").click();
 await A.t("send-ratings").waitFor();
 for (const c of await A.page.locator('[data-testid^="came-"]').all()) await c.click();
 for (const s of await A.page.locator('[data-testid^="star-"][data-testid$="-5"]').all()) await s.click();
+const beaNoShow = A.page.locator('[data-testid^="noshow-"]:not([data-testid*="-00000000-0000-4000-8000-00000000000"])').first();
+let asked = "";
+A.page.once("dialog", (d) => { asked = d.message(); void d.accept(); });
+await beaNoShow.click();
+ok(/checked in/.test(asked), "marking someone who checked in as 'didn't come' asks first");
 await A.t("send-ratings").click();
 await A.t("done").waitFor({ timeout: 20000 });
 await A.t("delta").waitFor({ timeout: 20000 });
@@ -169,6 +181,17 @@ await A.page.reload();
 await A.t("my-score").waitFor({ timeout: 15000 });
 await A.page.waitForTimeout(2000);
 ok((await A.t("completed-count").textContent()) === "1", "the completed plan is saved (1 after a reload)");
+
+// ---- B rates too, then sees that A's "didn't come" doesn't count against them ----
+await B.page.goto(BASE + `rate/?id=${PADEL}`);
+await B.t("send-ratings").waitFor({ timeout: 15000 });
+for (const c of await B.page.locator('[data-testid^="came-"]').all()) await c.click();
+for (const s of await B.page.locator('[data-testid^="star-"][data-testid$="-4"]').all()) await s.click();
+await B.t("send-ratings").click();
+await B.t("done").waitFor({ timeout: 20000 });
+await B.page.goto(BASE + "me/");
+await B.t("dispute-note").waitFor({ timeout: 20000 });
+ok(true, "B sees that a 'didn't come' vote was set aside because B checked in");
 
 // ---- sign out and back in ----
 await A.t("sign-out").click();

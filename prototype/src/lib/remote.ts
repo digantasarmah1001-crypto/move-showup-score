@@ -19,7 +19,7 @@ type ProfileRow = { id: string; name: string; area: string; verified: boolean; h
 type PlanRow = { id: string; host_id: string; title: string; category: Category; place: string; area: string; starts_at: string; spots: number; image: string | null; host_checked_in_at: string | null; created_at: string; demo_offset_min: number | null; lat: number | null; lng: number | null; photo_url: string | null };
 type JoinRow = { plan_id: string; user_id: string; status: Join["status"]; joined_at: string; cancelled_at: string | null; checked_in_at: string | null };
 type RatingRow = { plan_id: string; rater_id: string; ratee_id: string; showed_up: boolean; stars: number | null; created_at: string };
-type ScoreRow = { user_id: string; plan_id: string; starts_at: string; showed_up: boolean; stars: number | null; votes: number };
+type ScoreRow = { user_id: string; plan_id: string; starts_at: string; showed_up: boolean; stars: number | null; votes: number; disputed: number };
 type EventRow = { name: string; at: string; props: Record<string, string | number | boolean> };
 
 // One "rater" id stands for the group's combined verdict on a person, so nobody sees who gave which stars.
@@ -59,7 +59,8 @@ export async function fetchDB(clockOffset: number, onDemoMoved?: () => void): Pr
   }));
   const ratings: Rating[] = [
     ...check<RatingRow[]>(mine).map((r) => ({ planId: r.plan_id, raterId: r.rater_id, rateeId: r.ratee_id, showedUp: r.showed_up, stars: r.stars, createdAt: ms(r.created_at)! })),
-    ...check<ScoreRow[]>(scores).map((s) => ({ planId: s.plan_id, raterId: GROUP_RATER, rateeId: s.user_id, showedUp: s.showed_up,
+    // A plan where the only votes were disputed (someone said "didn't come" about a person who checked in) doesn't count.
+    ...check<ScoreRow[]>(scores).filter((s) => s.votes > 0).map((s) => ({ planId: s.plan_id, raterId: GROUP_RATER, rateeId: s.user_id, showedUp: s.showed_up,
       stars: s.stars === null ? null : Number(s.stars), createdAt: ms(s.starts_at)! })),
   ];
   return {
@@ -79,6 +80,7 @@ export async function fetchDB(clockOffset: number, onDemoMoved?: () => void): Pr
     account: { email: session.user.email ?? null },
     lastMessage,
     blocked: check<{ blocked_id: string }[]>(blocks).map((b) => b.blocked_id),
+    disputes: (scores.data as ScoreRow[] | null ?? []).filter((s) => s.user_id === uid && s.disputed > 0).map((s) => s.plan_id),
   };
 }
 
