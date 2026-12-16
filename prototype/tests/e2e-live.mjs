@@ -136,7 +136,8 @@ ok(going >= 2, `task 2: B posted a plan, saved in the database, ${going} people 
 
 // ---- task 3: A checks in and rates ----
 await A.page.goto(BASE + `plan/?id=${PADEL}`);
-await A.t("jump").click();
+await A.t("checkin").or(A.t("jump")).first().waitFor({ timeout: 15000 });
+if (await A.t("jump").count()) await A.t("jump").click(); // check-in is already open when the plan starts within 30 minutes
 await A.t("checkin").click();
 await A.t("go-rate").click();
 await A.t("send-ratings").waitFor();
