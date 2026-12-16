@@ -6,12 +6,12 @@ const SEEN_KEY = "move-splash-seen";
 
 export type Scene = "morning" | "afternoon" | "evening" | "night";
 
-// Same hours as Today's title: morning 5–12, afternoon 12–18, evening 18–21, night after that.
+// Morning 05:00-09:59, day 10:00-15:59, evening 16:00-20:59, night 21:00-04:59.
 export function sceneFor(t: number): Scene {
   const h = new Date(t).getHours();
-  if (h >= 5 && h < 12) return "morning";
-  if (h >= 12 && h < 18) return "afternoon";
-  if (h >= 18 && h < 21) return "evening";
+  if (h >= 5 && h < 10) return "morning";
+  if (h >= 10 && h < 16) return "afternoon";
+  if (h >= 16 && h < 21) return "evening";
   return "night";
 }
 

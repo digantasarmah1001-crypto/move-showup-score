@@ -29,7 +29,7 @@ if(c&&c.account&&c.me){signed=true;off=Number(localStorage.getItem("move-clock")
 else{var l=JSON.parse(localStorage.getItem("move-proto-v2")||"null");if(l&&l.me){signed=true;off=Number(l.clockOffset||0)||0;}}
 if(!signed)return;
 var h=new Date(Date.now()+off).getHours();
-var s=h>=5&&h<12?"morning":h>=12&&h<18?"afternoon":h>=18&&h<21?"evening":"night";
+var s=h>=5&&h<10?"morning":h>=10&&h<16?"afternoon":h>=16&&h<21?"evening":"night";
 var sky={morning:"#808199",afternoon:"#006dc3",evening:"#5f485e",night:"#002465"}[s];
 var d=document.documentElement;d.classList.add("splash-pending");
 d.style.setProperty("--pending-sky",sky);d.style.setProperty("--pending-art","url(${BASE}/img/scene-"+s+".jpg)");
