@@ -415,11 +415,10 @@ h1 { letter-spacing: -.5px; }
 .splash-mark { display: flex; flex-direction: column; align-items: center; gap: 8px; animation: pop .6s cubic-bezier(.2,1.4,.4,1) .1s both; }
 .splash-logo { width: 84px; height: 84px; border-radius: 22px; box-shadow: 0 10px 28px rgba(0,0,0,.18); }
 .splash-name { font-size: 24px; font-weight: 700; letter-spacing: -.3px; text-shadow: 0 1px 10px rgba(0,0,0,.22); }
-.splash-tagline { font-family: var(--font-script), cursive; font-size: 34px; line-height: 1.02; transform: rotate(-6deg); text-shadow: 0 2px 12px rgba(0,0,0,.25);
-  animation: tagline-in .7s cubic-bezier(.2,.8,.2,1) .45s both; }
+.splash-tagline { font-family: var(--font-display); font-size: 40px; font-weight: 700; line-height: .95; letter-spacing: -1.4px; text-align: left;
+  text-shadow: 0 2px 14px rgba(0,0,0,.18); animation: tagline-in .7s cubic-bezier(.2,.8,.2,1) .45s both; }
 .splash-tagline span { display: block; }
-.splash-tagline span + span { margin-left: 22px; }
-@keyframes tagline-in { from { opacity: 0; transform: rotate(-6deg) translateX(-10px); } to { opacity: 1; transform: rotate(-6deg); } }
+@keyframes tagline-in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
 .splash-skip { position: absolute; left: 0; right: 0; text-align: center; bottom: calc(22px + env(safe-area-inset-bottom)); font-size: 13px; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.5); animation: page-fade .6s ease 1s both; }
 
 /* directions: the person picks their maps app */
