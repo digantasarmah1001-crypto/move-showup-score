@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useDB } from "@/lib/useDB";
-import { attendees, hasCheckedIn, me, myPlans, myRatingsFor, now, REMOTE } from "@/lib/store";
+import { attendees, hasCheckedIn, isCompletedFor, me, myPlans, myRatingsFor, now, REMOTE } from "@/lib/store";
 import { AvatarStack, Empty } from "@/components/ui";
 import { clock, relative } from "@/lib/format";
 import { photoSrc } from "@/lib/photos";
@@ -45,7 +45,7 @@ export default function MyPlans() {
       {done.length > 0 && (
         <section className="stack-sm">
           <h2>Completed</h2>
-          {done.map((p) => <Link key={p.id} href={`/plan?id=${p.id}`} className="card soft">✓ {p.title} <span className="muted small">(rated both ways)</span></Link>)}
+          {done.map((p) => <Link key={p.id} href={`/plan?id=${p.id}`} className="card soft">✓ {p.title} <span className="muted small">{isCompletedFor(db, p.id, db.me!) ? "(rated both ways)" : "(you checked in and rated)"}</span></Link>)}
         </section>
       )}
     </div>

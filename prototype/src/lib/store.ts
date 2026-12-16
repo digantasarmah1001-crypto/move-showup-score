@@ -245,11 +245,19 @@ export function showUpCount(d: DB, userId: string) {
 }
 
 // Plans the current user joined or hosts, split into upcoming and done.
+// Your part of a plan is done once you checked in and rated the group, whatever the others said about you.
+// (Completed, for the score and the North Star, still needs someone in the plan to say you came.)
+export function myPartDone(d: DB, planId: string, userId: string) {
+  const plan = planById(d, planId);
+  return !!plan && hasCheckedIn(d, plan, userId) && d.ratings.some((r) => r.planId === planId && r.raterId === userId);
+}
+
 export function myPlans(d: DB) {
   if (!d.me) return { upcoming: [] as Plan[], done: [] as Plan[] };
   const mine = d.plans.filter((p) => isAttending(d, p, d.me));
-  const done = mine.filter((p) => isCompletedFor(d, p.id, d.me!)).sort((a, b) => b.startsAt - a.startsAt);
-  const upcoming = mine.filter((p) => !isCompletedFor(d, p.id, d.me!) && p.startsAt > now(d) - CHECKIN_CLOSES_MIN * 60_000)
+  const finished = (p: Plan) => isCompletedFor(d, p.id, d.me!) || myPartDone(d, p.id, d.me!);
+  const done = mine.filter(finished).sort((a, b) => b.startsAt - a.startsAt);
+  const upcoming = mine.filter((p) => !finished(p) && p.startsAt > now(d) - CHECKIN_CLOSES_MIN * 60_000)
     .sort((a, b) => a.startsAt - b.startsAt);
   return { upcoming, done };
 }
