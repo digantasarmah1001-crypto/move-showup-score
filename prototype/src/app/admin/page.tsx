@@ -17,11 +17,13 @@ const STEPS = [
 type Row = { step: string; people: number; total: number };
 type Stars = { signups: number; completed_plans: number };
 type Report = { at: string; plan_title: string; plan_id: string | null; reported_by: string };
+type Dispute = { at: string; plan_title: string; plan_id: string | null; person: string };
+type Flag = { rater: string; against_evidence: number; flagged: boolean };
 
 export default function Admin() {
   const db = useDB();
   const [days, setDays] = useState(14);
-  const [data, setData] = useState<{ rows: Row[]; stars: Stars; reports: Report[] } | null>(null);
+  const [data, setData] = useState<{ rows: Row[]; stars: Stars; reports: Report[]; disputes: Dispute[]; flags: Flag[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const signedIn = !!db?.me;
   // Known from the profile already loaded: no waiting on the server to say "not for you".
@@ -30,11 +32,12 @@ export default function Admin() {
   useEffect(() => {
     if (!REMOTE || !signedIn || !isTeam) return;
     let live = true;
-    Promise.all([supabase!.rpc("admin_funnel", { p_days: days }), supabase!.rpc("admin_north_stars", { p_days: days }), supabase!.rpc("admin_reports", { p_days: days })]).then(([f, n, r]) => {
+    Promise.all([supabase!.rpc("admin_funnel", { p_days: days }), supabase!.rpc("admin_north_stars", { p_days: days }), supabase!.rpc("admin_reports", { p_days: days }), supabase!.rpc("admin_disputes", { p_days: days }), supabase!.rpc("admin_rater_flags")]).then(([f, n, r, dsp, fl]) => {
       if (!live) return;
       if (f.error || n.error) { setError((f.error ?? n.error)!.message); return; }
       setError(null);
-      setData({ rows: (f.data as Row[]).map((x) => ({ ...x, people: Number(x.people), total: Number(x.total) })), stars: (n.data as Stars[])[0], reports: r.error ? [] : (r.data as Report[]) });
+      setData({ rows: (f.data as Row[]).map((x) => ({ ...x, people: Number(x.people), total: Number(x.total) })), stars: (n.data as Stars[])[0], reports: r.error ? [] : (r.data as Report[]),
+        disputes: dsp.error ? [] : (dsp.data as Dispute[]), flags: fl.error ? [] : (fl.data as Flag[]) });
     });
     return () => { live = false; };
   }, [days, signedIn, isTeam]);
@@ -47,7 +50,7 @@ export default function Admin() {
   const view = REMOTE ? data : {
     rows: STEPS.map((s) => ({ step: s.key, people: db.events.some((e) => e.name === s.key) ? 1 : 0, total: db.events.filter((e) => e.name === s.key).length })),
     stars: { signups: northStar(db).signups, completed_plans: northStar(db).completedPlans },
-    reports: [] as Report[],
+    reports: [] as Report[], disputes: [] as Dispute[], flags: [] as Flag[],
   };
 
   return (
@@ -90,6 +93,30 @@ export default function Admin() {
                     <span className="grow">{r.plan_id ? <Link href={`/plan?id=${r.plan_id}`}><b>{r.plan_title}</b></Link> : <b>{r.plan_title}</b>}
                       <span className="small muted" style={{ display: "block" }}>Reported by {r.reported_by} · {new Date(r.at).toLocaleDateString("en-GB")} {clock(new Date(r.at).getTime())}</span></span>
                   </div>
+                ))}
+              </div>
+            )}
+          </section>
+          <section>
+            <h2>Disputed ratings</h2>
+            {view.disputes.length === 0 ? <p className="small muted">Nobody contested a &quot;didn&apos;t come&quot; in the last {days} days.</p> : (
+              <div className="card people" data-testid="disputes">
+                {view.disputes.map((d, i) => (
+                  <div key={i} className="person">
+                    <span className="grow">{d.plan_id ? <Link href={`/plan?id=${d.plan_id}`}><b>{d.plan_title}</b></Link> : <b>{d.plan_title}</b>}
+                      <span className="small muted" style={{ display: "block" }}>{d.person} says they were there · {new Date(d.at).toLocaleDateString("en-GB")} {clock(new Date(d.at).getTime())}</span></span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+          <section>
+            <h2>Raters to check</h2>
+            <p className="small muted">&quot;Didn&apos;t come&quot; votes about people who checked in or met the rater. From 3, that person&apos;s &quot;didn&apos;t come&quot; stops counting.</p>
+            {view.flags.length === 0 ? <p className="small muted">Nobody yet.</p> : (
+              <div className="card people" data-testid="rater-flags">
+                {view.flags.map((f) => (
+                  <div key={f.rater} className="row-between"><span>{f.rater}</span><span className="small">{f.against_evidence} against evidence{f.flagged ? " · not counted" : ""}</span></div>
                 ))}
               </div>
             )}

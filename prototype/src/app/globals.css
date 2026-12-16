@@ -436,3 +436,6 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; }
 body { touch-action: pan-y pinch-zoom; }
 .app { overflow-x: clip; }
 .leaflet-container { touch-action: none; }
+.meet-code { font-size: 26px; letter-spacing: 6px; font-variant-numeric: tabular-nums; }
+.meet-row input { min-width: 0; }
+.meet-row .btn { flex: none; }

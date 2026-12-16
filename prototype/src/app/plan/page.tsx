@@ -16,6 +16,7 @@ import { useDemoTools } from "@/lib/demo";
 import { useChatSeen } from "@/lib/chatSeen";
 import { showToast } from "@/lib/toast";
 import { photoCredit, photoSrc } from "@/lib/photos";
+import { MeetCard } from "@/components/MeetCard";
 import type { Plan } from "@/lib/types";
 
 const PlanMap = dynamic(() => import("@/components/PlanMap").then((m) => m.PlanMap), { ssr: false, loading: () => <div className="skel" style={{ height: 170 }} /> });
@@ -131,13 +132,15 @@ function PlanDetail() {
       {attending && !completed && !partDone && (
         <div className="card ok status" data-testid="joined">
           <div><b>{iAmHost ? "You're hosting ✓" : "You're in ✓"}</b>
-            <span className="small muted"> Check-in opens at {opensAt}, half an hour before.</span></div>
+            <span className="small muted">{checked ? " Checked in." : ci === "open" ? " Check-in is open." : ` Check-in opens at ${opensAt}, half an hour before.`}</span></div>
           <div className="status-actions">
             <a className="btn ghost sm" href={calendarUrl(plan)} target="_blank" rel="noopener noreferrer" data-testid="calendar"><Icon name="clock" /> Add to calendar</a>
             {REMOTE && <Link className="btn ghost sm" href={`/chat?id=${plan.id}`} data-testid="open-chat">Group chat{unread && <span className="dot" aria-label="new messages" />}</Link>}
           </div>
         </div>
       )}
+
+      {REMOTE && attending && !completed && (ci === "open" || checked) && <MeetCard db={db} plan={plan} />}
 
       {plan.lat !== undefined && plan.lng !== undefined && (
         <section className="stack-sm">

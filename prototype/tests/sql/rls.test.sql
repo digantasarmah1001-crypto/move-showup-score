@@ -200,3 +200,70 @@ do $$ declare v int; s boolean; begin
   raise notice 'ok: without a check-in, "didn''t come" still counts';
 end $$;
 reset role;
+
+-- ---------- meet codes ----------
+\set R2 '66666666-6666-4666-8666-666666666662'
+\set R3 '66666666-6666-4666-8666-666666666663'
+\set R4 '66666666-6666-4666-8666-666666666664'
+\set R5 '66666666-6666-4666-8666-666666666665'
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'A', false);
+insert into plans (id, host_id, title, category, place, area, starts_at, spots) values (:'R2', :'A', 'Coffee and a chat', 'Drinks', 'Plaça del Sol', 'Gràcia', now() + interval '10 minutes', 4);
+select set_config('request.jwt.claim.sub', :'B', false);
+insert into joins (plan_id, user_id) values (:'R2', :'B');
+select my_meet_code(:'R2') as b_code \gset
+select set_config('request.jwt.claim.sub', :'A', false);
+do $$ begin
+  if exists (select 1 from meet_codes where user_id = '22222222-2222-4222-8222-222222222222') then raise exception 'nobody should read another person''s meet code'; end if;
+  raise notice 'ok: only you can read your own meet code';
+end $$;
+select confirm_met(:'R2', lpad(((:'b_code'::int + 1) % 10000)::text, 4, '0')) is null as wrong_code_matches_nobody;
+select confirm_met(:'R2', :'b_code') = :'B'::uuid as right_code_matches_b;
+do $$ begin
+  if not exists (select 1 from meetings where plan_id = '66666666-6666-4666-8666-666666666662') then raise exception 'a matching code should record the meeting'; end if;
+  if not exists (select 1 from joins where plan_id = '66666666-6666-4666-8666-666666666662' and user_id = '22222222-2222-4222-8222-222222222222' and status = 'checkedIn')
+     or (select host_checked_in_at from plans where id = '66666666-6666-4666-8666-666666666662') is null then raise exception 'meeting should check both people in'; end if;
+  raise notice 'ok: typing someone''s code records that you met and checks you both in';
+end $$;
+select set_config('request.jwt.claim.sub', :'C', false);
+select pg_temp.expect_fail($$select my_meet_code('66666666-6666-4666-8666-666666666662')$$, 'get a meet code for a plan you are not in');
+-- A says B didn't come after they met: ignored
+select set_config('request.jwt.claim.sub', :'A', false);
+insert into ratings (plan_id, rater_id, ratee_id, showed_up, stars) values (:'R2', :'A', :'B', false, null);
+select set_config('request.jwt.claim.sub', :'B', false);
+insert into ratings (plan_id, rater_id, ratee_id, showed_up, stars) values (:'R2', :'B', :'A', true, 5);
+do $$ declare v int; begin
+  select votes into v from score_rows() where user_id = '22222222-2222-4222-8222-222222222222' and plan_id = '66666666-6666-4666-8666-666666666662';
+  if v <> 0 then raise exception '"didn''t come" between two people who met should not count'; end if;
+  raise notice 'ok: "didn''t come" between two people who met in person doesn''t count';
+end $$;
+
+-- ---------- repeat false reporters ----------
+reset role;
+insert into plans (id, host_id, title, category, place, area, starts_at, spots, host_checked_in_at) values
+  (:'R3', :'B', 'Run one', 'Sport', 'Bogatell beach', 'Poblenou', now() - interval '1 day', 4, now() - interval '1 day'),
+  (:'R4', :'B', 'Run two', 'Sport', 'Bogatell beach', 'Poblenou', now() - interval '1 day', 4, now() - interval '1 day'),
+  (:'R5', :'B', 'Run three', 'Sport', 'Bogatell beach', 'Poblenou', now() - interval '1 day', 4, null);
+insert into joins (plan_id, user_id) values (:'R3', :'A'), (:'R4', :'A'), (:'R5', :'A');
+insert into ratings (plan_id, rater_id, ratee_id, showed_up, stars) values
+  (:'R3', :'A', :'B', false, null), (:'R4', :'A', :'B', false, null), (:'R5', :'A', :'B', false, null),
+  (:'R3', :'B', :'A', true, 5), (:'R4', :'B', :'A', true, 5), (:'R5', :'B', :'A', true, 5);
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'A', false);
+do $$ declare v int; d int; begin
+  -- B didn't check in to run three, but A has 3 "didn't come" votes against evidence (R2, R3, R4), so A's vote there doesn't count
+  select votes, disputed into v, d from score_rows() where user_id = '22222222-2222-4222-8222-222222222222' and plan_id = '66666666-6666-4666-8666-666666666665';
+  if v <> 0 or d <> 0 then raise exception 'a flagged rater''s "didn''t come" should not count (votes %, disputed %)', v, d; end if;
+  if not exists (select 1 from admin_rater_flags() where flagged and against_evidence >= 3) then raise exception 'the team should see the flagged rater'; end if;
+  raise notice 'ok: after 3 "didn''t come" votes against evidence, a rater''s "didn''t come" stops counting, and the team sees it';
+end $$;
+-- disputes reach the team
+select set_config('request.jwt.claim.sub', :'B', false);
+insert into events (name, props) values ('dispute', jsonb_build_object('planId', :'R5'));
+select pg_temp.expect_fail($$select * from admin_disputes()$$, 'read disputes without being on the team');
+select set_config('request.jwt.claim.sub', :'A', false);
+do $$ begin
+  if not exists (select 1 from admin_disputes() where plan_title = 'Run three') then raise exception 'the team should see disputes'; end if;
+  raise notice 'ok: "That''s not right" reaches the team, and only the team';
+end $$;
+reset role;

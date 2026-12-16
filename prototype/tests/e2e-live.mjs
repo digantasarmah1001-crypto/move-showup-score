@@ -155,11 +155,25 @@ if (await B.t("jump").count()) await B.t("jump").click();
 await B.t("checkin").click();
 await settled(B.page);
 
-// ---- task 3: A checks in and rates ----
+// ---- meet codes: A types B's code, which records that they met and checks A in ----
+await B.page.reload();
+await B.page.waitForFunction(() => /^\d{4}$/.test(document.querySelector('[data-testid="my-meet-code"]')?.textContent ?? ""), null, { timeout: 15000 });
+const beaCode = (await B.t("my-meet-code").textContent()).trim();
 await A.page.goto(BASE + `plan/?id=${PADEL}`);
 await A.t("checkin").or(A.t("jump")).first().waitFor({ timeout: 15000 });
 if (await A.t("jump").count()) await A.t("jump").click(); // check-in is already open when the plan starts within 30 minutes
-await A.t("checkin").click();
+await A.t("meet-input").fill(String((Number(beaCode) + 1) % 10000).padStart(4, "0"));
+await A.t("meet-confirm").click();
+await A.page.getByText("doesn't match anyone").waitFor({ timeout: 15000 });
+await A.t("meet-input").fill(beaCode);
+await A.t("meet-confirm").click();
+await A.t("met-list").waitFor({ timeout: 15000 });
+ok(/Bea/.test(await A.t("met-list").textContent()), "meet codes: a wrong code is refused, the right one shows 'Met in person ✓ Bea'");
+
+// ---- task 3: A (checked in by the meeting) rates ----
+await A.page.reload();
+await A.t("go-rate").or(A.t("checkin")).first().waitFor({ timeout: 15000 });
+if (await A.t("checkin").count()) await A.t("checkin").click();
 await A.t("go-rate").click();
 await A.t("send-ratings").waitFor();
 for (const c of await A.page.locator('[data-testid^="came-"]').all()) await c.click();
