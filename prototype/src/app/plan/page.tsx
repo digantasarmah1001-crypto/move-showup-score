@@ -11,7 +11,7 @@ import {
 import { Avatar, DemoTag, Empty, TrustChip } from "@/components/ui";
 import { clock, relative } from "@/lib/format";
 import { Icon } from "@/components/Icon";
-import { directionsUrl, distanceKm, formatDistance, useMyPosition } from "@/lib/location";
+import { appleDirectionsUrl, directionsUrl, distanceKm, formatDistance, useMyPosition } from "@/lib/location";
 import { useDemoTools } from "@/lib/demo";
 import { useChatSeen } from "@/lib/chatSeen";
 import { showToast } from "@/lib/toast";
@@ -134,9 +134,10 @@ function PlanDetail() {
         <section className="stack-sm">
           <h2 style={{ marginTop: 4 }}>Where you meet</h2>
           <PlanMap pins={[{ plan, label: plan.place }]} me={where.pos} height={170} interactive={false} />
-          <div className="row-between small">
-            <span className="muted">{where.pos ? formatDistance(distanceKm(where.pos, [plan.lat, plan.lng])) : "Walking directions open in Google Maps"}</span>
-            <a className="btn ghost sm" style={{ width: "auto", padding: "8px 14px" }} href={directionsUrl(plan.lat, plan.lng)} target="_blank" rel="noopener noreferrer" data-testid="directions">Directions</a>
+          <p className="small muted">{where.pos ? `${formatDistance(distanceKm(where.pos, [plan.lat, plan.lng]))}. ` : ""}Walking directions in:</p>
+          <div className="maps-row">
+            <a className="btn ghost sm" href={appleDirectionsUrl(plan.lat, plan.lng)} target="_blank" rel="noopener noreferrer" data-testid="directions-apple"><Icon name="pin" /> Apple Maps</a>
+            <a className="btn ghost sm" href={directionsUrl(plan.lat, plan.lng)} target="_blank" rel="noopener noreferrer" data-testid="directions"><Icon name="pin" /> Google Maps</a>
           </div>
         </section>
       )}

@@ -49,3 +49,5 @@ export async function locate(place: string, area: string): Promise<LatLng> {
 
 // Opens walking directions in Google Maps (or the phone's maps app).
 export const directionsUrl = (lat: number, lng: number) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking`;
+// Apple Maps: opens the Maps app on iPhone and Mac, Apple Maps on the web elsewhere.
+export const appleDirectionsUrl = (lat: number, lng: number) => `https://maps.apple.com/?daddr=${lat},${lng}&dirflg=w`;
