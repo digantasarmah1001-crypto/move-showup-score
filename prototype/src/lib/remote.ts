@@ -210,3 +210,18 @@ export const photos = {
     if (data?.length) await supabase!.storage.from("photos").remove(data.map((f) => `${userId}/${f.name}`));
   },
 };
+
+// ---------- meet codes: two people in a plan swap 4-digit codes to prove they met ----------
+export const meet = {
+  async myCode(planId: string): Promise<string> {
+    return check<string>(await supabase!.rpc("my_meet_code", { p_plan: planId }));
+  },
+  // The person you met, or null when the code matches nobody in the plan.
+  async confirm(planId: string, code: string): Promise<string | null> {
+    return check<string | null>(await supabase!.rpc("confirm_met", { p_plan: planId, p_code: code }));
+  },
+  async metWith(planId: string, me: string): Promise<string[]> {
+    const rows = check<{ a: string; b: string }[]>(await supabase!.from("meetings").select("a,b").eq("plan_id", planId));
+    return rows.filter((r) => r.a === me || r.b === me).map((r) => (r.a === me ? r.b : r.a));
+  },
+};

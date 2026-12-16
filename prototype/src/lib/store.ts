@@ -56,7 +56,8 @@ export function refresh(): Promise<void> {
   if (fetching) { again = true; return fetching; }
   const first = !loadedOnce;
   fetching = fetchDB(db?.clockOffset ?? storedClock(), first ? () => void refresh() : undefined)
-    .then((next) => { db = next; if (next.account) loadedOnce = true; writeCache(next); notify(); }) // the demo refresh needs a signed-in read
+    // Keep the demo clock as it is now: "Jump to start time" may have moved it while this read was on its way.
+    .then((next) => { db = { ...next, clockOffset: db?.clockOffset ?? next.clockOffset }; if (next.account) loadedOnce = true; writeCache(db); notify(); }) // the demo refresh needs a signed-in read
     .catch(() => {
       if (!db) { db = { version: 3, me: null, users: [], plans: [], joins: [], ratings: [], events: [], clockOffset: 0, account: null }; notify(); }
       showToast("Can't reach MOVE! right now. Check your connection.");

@@ -3,8 +3,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { useDB } from "@/lib/useDB";
-import { deleteAccount, setMyPhoto, unblockUser, userById, REMOTE, resetAll, isCompletedFor, isNewMember, me, NEW_MEMBER_PLANS, NORTH_STAR_WINDOW_DAYS, scoreEvents, scoreOf, showUpCount } from "@/lib/store";
+import { deleteAccount, setMyPhoto, track, unblockUser, userById, REMOTE, resetAll, isCompletedFor, isNewMember, me, NEW_MEMBER_PLANS, NORTH_STAR_WINDOW_DAYS, scoreEvents, scoreOf, showUpCount } from "@/lib/store";
 import { showUpScore, TRUSTED_MIN } from "@/lib/score";
+import { GROUP_RATER } from "@/lib/remote";
+import { showToast } from "@/lib/toast";
 import { Avatar, ScoreRing, TrustChip } from "@/components/ui";
 import { setDemoTools, useDemoTools } from "@/lib/demo";
 
@@ -71,11 +73,23 @@ function Profile() {
         )}
       </div>
 
+      {REMOTE && db.ratings.filter((r) => r.raterId === GROUP_RATER && r.rateeId === user.id && !r.showedUp).map((r) => {
+        const p = db.plans.find((x) => x.id === r.planId);
+        const sent = db.events.some((e) => e.name === "dispute" && e.props?.planId === r.planId);
+        return p && (
+          <div key={r.planId} className="card soft small stack-sm" data-testid="noshow-note">
+            <span>You were marked as <b>didn&apos;t come</b> at <b>{p.title}</b>. It counts in your score.</span>
+            {sent ? <span className="muted" data-testid="dispute-sent">Sent to the team. They&apos;ll look at it.</span>
+              : <button className="linkbtn" style={{ margin: 0, padding: 0, textAlign: "left" }} onClick={() => { track("dispute", { planId: r.planId }); showToast("Sent to the team. They'll look at it."); }} data-testid="dispute">That&apos;s not right</button>}
+          </div>
+        );
+      })}
+
       {(db.disputes ?? []).map((pid) => {
         const p = db.plans.find((x) => x.id === pid);
         return p && (
           <div key={pid} className="card soft small" data-testid="dispute-note">
-            Someone said you didn&apos;t come to <b>{p.title}</b>. You checked in, so it doesn&apos;t count against you.
+            Someone said you didn&apos;t come to <b>{p.title}</b>. You checked in or met them in person, so it doesn&apos;t count against you.
           </div>
         );
       })}
