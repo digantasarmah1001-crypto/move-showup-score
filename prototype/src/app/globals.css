@@ -401,8 +401,9 @@ h1 { letter-spacing: -.5px; }
 .plan-card:hover { box-shadow: var(--shadow); }
 
 /* ---------- welcome back screen: full-screen artwork for the time of day ---------- */
+/* solid from the very first frame, so the screen behind never shows through; only the picture fades in */
 .splash { position: fixed; inset: 0; z-index: 100; overflow: hidden; cursor: pointer; outline: none;
-  background: var(--sky); animation: page-fade .35s ease both; transition: opacity .38s ease; }
+  background: var(--sky); transition: opacity .38s ease; }
 .splash.out { opacity: 0; }
 .splash.scene-morning { --sky: #808199; } .splash.scene-afternoon { --sky: #006dc3; }
 .splash.scene-evening { --sky: #5f485e; } .splash.scene-night { --sky: #002465; }
