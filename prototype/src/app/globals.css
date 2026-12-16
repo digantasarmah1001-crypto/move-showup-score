@@ -400,24 +400,17 @@ h1 { letter-spacing: -.5px; }
 .brand, .welcome-logo, .splash h1 { font-weight: 700; }
 .plan-card:hover { box-shadow: var(--shadow); }
 
-/* ---------- welcome back screen ---------- */
-.splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  overflow: hidden; color: #fff; text-align: center; cursor: pointer; outline: none; animation: page-fade .35s ease both; transition: opacity .38s ease; }
+/* ---------- welcome back screen: full-screen artwork for the time of day ---------- */
+.splash { position: fixed; inset: 0; z-index: 100; overflow: hidden; cursor: pointer; outline: none;
+  background: var(--sky); animation: page-fade .35s ease both; transition: opacity .38s ease; }
 .splash.out { opacity: 0; }
-.splash.scene-morning { background: #e9a27a; } .splash.scene-afternoon { background: #7fb3d9; }
-.splash.scene-evening { background: #d9703c; } .splash.scene-night { background: #1b2238; }
-.splash-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(22px) saturate(1.15);
-  transform: scale(1.18); animation: splash-drift 3.2s ease-out both; }
-.splash::after { content: ""; position: absolute; inset: 0; background: rgba(24, 16, 12, .26); }
-.splash.scene-afternoon::after { background: rgba(24, 16, 12, .16); }
-.splash.scene-afternoon .splash-bg { filter: blur(22px) saturate(1.5) brightness(1.08); }
-.splash.scene-night::after { background: rgba(18, 30, 78, .5); }
-.splash-inner { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px; }
-.splash-logo { border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.18); animation: pop .6s cubic-bezier(.2,1.4,.4,1) .1s both; }
-.splash h1 { font-size: 34px; margin: 10px 0 0; color: #fff; text-shadow: 0 2px 18px rgba(0,0,0,.25); animation: rise .6s cubic-bezier(.2,.8,.2,1) .3s both; }
-.splash p { font-size: 19px; font-weight: 500; opacity: .95; text-shadow: 0 2px 14px rgba(0,0,0,.25); animation: rise .6s cubic-bezier(.2,.8,.2,1) .55s both; }
-.splash-skip { position: absolute; z-index: 1; bottom: calc(28px + env(safe-area-inset-bottom)); font-size: 13px; opacity: .8; animation: page-fade .6s ease 1s both; }
-@keyframes splash-drift { from { transform: scale(1.28); } to { transform: scale(1.18); } }
+.splash.scene-morning { --sky: #808199; } .splash.scene-afternoon { --sky: #006dc3; }
+.splash.scene-evening { --sky: #5f485e; } .splash.scene-night { --sky: #002465; }
+/* phones: fill the screen; wide screens: the whole picture, centred, on its own sky colour */
+.splash-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center;
+  animation: splash-in .9s cubic-bezier(.2,.8,.2,1) both; }
+@media (min-aspect-ratio: 3/5) { .splash-art { object-fit: contain; } }
+@keyframes splash-in { from { opacity: 0; transform: scale(1.03); } to { opacity: 1; transform: none; } }
 
 /* directions: the person picks their maps app */
 .maps-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
