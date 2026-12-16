@@ -5,7 +5,7 @@ import { Suspense, useEffect, useRef, ViewTransition } from "react";
 import dynamic from "next/dynamic";
 import { useDB } from "@/lib/useDB";
 import {
-  attendees, blockUser, cancelPlan, checkIn, checkInState, CHECKIN_OPENS_MIN, hasCheckedIn, isAttending, isCompletedFor,
+  attendees, blockUser, cancelPlan, checkIn, checkInState, CHECKIN_OPENS_MIN, hasCheckedIn, isAttending, isCompletedFor, myPartDone,
   joinPlan, jumpToStart, LATE_CANCEL_MIN, myJoin, myRatingsFor, now, planById, REMOTE, showUpCount, spotsLeft, track, userById,
 } from "@/lib/store";
 import { Avatar, DemoTag, Empty, TrustChip } from "@/components/ui";
@@ -59,6 +59,7 @@ function PlanDetail() {
   const checked = db.me ? hasCheckedIn(db, plan, db.me) : false;
   const rated = myRatingsFor(db, plan.id).length > 0;
   const completed = db.me ? isCompletedFor(db, plan.id, db.me) : false;
+  const partDone = !completed && db.me ? myPartDone(db, plan.id, db.me) : false;
   const lateIfCancelNow = plan.startsAt - t < LATE_CANCEL_MIN * 60_000;
   const unread = (db.lastMessage?.[plan.id] ?? 0) > (seen[plan.id] ?? 0);
   const opensAt = clock(plan.startsAt - CHECKIN_OPENS_MIN * 60_000);
@@ -91,6 +92,12 @@ function PlanDetail() {
   // ---- the one main action, pinned to the bottom ----
   let bar: React.ReactNode;
   if (completed) bar = <Link href="/me" className="btn trust" data-testid="completed">✓ Completed · see my score</Link>;
+  else if (partDone) bar = (
+    <>
+      <div className="hint">You checked in and rated. Nothing more to do here.</div>
+      <Link href="/me" className="btn ghost" data-testid="part-done">See my profile</Link>
+    </>
+  );
   else if (!attending) bar = (
     <>
       <div className="hint">{left === 0 ? "This plan is full" : `${left} spot${left > 1 ? "s" : ""} left · free to join`}</div>
@@ -121,7 +128,7 @@ function PlanDetail() {
         </div>
       </div>
 
-      {attending && !completed && (
+      {attending && !completed && !partDone && (
         <div className="card ok status" data-testid="joined">
           <div><b>{iAmHost ? "You're hosting ✓" : "You're in ✓"}</b>
             <span className="small muted"> Check-in opens at {opensAt}, half an hour before.</span></div>
