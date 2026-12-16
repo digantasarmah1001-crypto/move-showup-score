@@ -157,3 +157,46 @@ do $$ declare archived uuid; begin
   then raise exception 'the real person''s join, rating and chat should move to an archived copy'; end if;
   raise notice 'ok: a finished demo plan restarts, and real people keep their join, rating and chat on an archived copy';
 end $$;
+
+-- ---------- check-in is evidence ----------
+\set REAL '55555555-5555-4555-8555-555555555555'
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'A', false);
+insert into plans (id, host_id, title, category, place, area, starts_at, spots) values (:'REAL', :'A', 'Real evening walk', 'Walk', 'Bunkers del Carmel', 'Gràcia', now() + interval '5 hours', 4);
+select set_config('request.jwt.claim.sub', :'B', false);
+insert into joins (plan_id, user_id) values (:'REAL', :'B');
+select pg_temp.expect_fail($$update joins set status = 'checkedIn', checked_in_at = now() + interval '5 hours' where plan_id = '55555555-5555-4555-8555-555555555555' and user_id = auth.uid()$$, 'check in hours before a real plan starts');
+reset role;
+update plans set starts_at = now() + interval '10 minutes' where id = :'REAL';
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'B', false);
+update joins set status = 'checkedIn', checked_in_at = now() + interval '5 hours' where plan_id = :'REAL' and user_id = auth.uid();
+reset role;
+do $$ begin
+  if (select checked_in_at from joins where plan_id = '55555555-5555-4555-8555-555555555555' and user_id = '22222222-2222-4222-8222-222222222222') > now() + interval '1 minute'
+  then raise exception 'the database, not the phone, should set the check-in time'; end if;
+  raise notice 'ok: a real plan''s check-in opens 30 minutes before, and the database sets the time';
+end $$;
+-- A says B didn't come, but B checked in: disputed, so it doesn't count
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'A', false);
+insert into ratings (plan_id, rater_id, ratee_id, showed_up, stars) values (:'REAL', :'A', :'B', false, null);
+select set_config('request.jwt.claim.sub', :'B', false);
+insert into ratings (plan_id, rater_id, ratee_id, showed_up, stars) values (:'REAL', :'B', :'A', true, 4);
+do $$ declare v int; d int; begin
+  select votes, disputed into v, d from score_rows() where user_id = '22222222-2222-4222-8222-222222222222' and plan_id = '55555555-5555-4555-8555-555555555555';
+  if v <> 0 or d <> 1 then raise exception 'a no-show vote about someone who checked in should be disputed (votes %, disputed %)', v, d; end if;
+  select votes, disputed into v, d from score_rows() where user_id = '11111111-1111-4111-8111-111111111111' and plan_id = '55555555-5555-4555-8555-555555555555';
+  if v <> 1 or d <> 0 then raise exception 'a normal vote should still count (votes %, disputed %)', v, d; end if;
+  raise notice 'ok: "didn''t come" about someone who checked in is disputed and left out of the score';
+end $$;
+-- without a check-in, "didn't come" counts as before
+reset role;
+update joins set status = 'joined', checked_in_at = null where plan_id = :'REAL' and user_id = :'B';
+set role authenticated;
+do $$ declare v int; s boolean; begin
+  select votes, showed_up into v, s from score_rows() where user_id = '22222222-2222-4222-8222-222222222222' and plan_id = '55555555-5555-4555-8555-555555555555';
+  if v <> 1 or s then raise exception 'without a check-in, a no-show vote should count'; end if;
+  raise notice 'ok: without a check-in, "didn''t come" still counts';
+end $$;
+reset role;

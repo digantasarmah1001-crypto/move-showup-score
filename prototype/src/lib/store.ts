@@ -140,8 +140,10 @@ function sync(label: string, ...steps: (() => Promise<unknown>)[]): Promise<bool
       return true;
     } catch (e) {
       console.warn(`MOVE! save failed (${label}):`, e);
-      const full = e instanceof Error && /full/i.test(e.message);
-      showToast(full ? "Sorry, that plan just filled up." : `Couldn't save: ${label}. Check your connection and try again.`);
+      const msg = e instanceof Error ? e.message : "";
+      showToast(/full/i.test(msg) ? "Sorry, that plan just filled up."
+        : /check-in is open/i.test(msg) ? "Check-in opens 30 minutes before the start and closes 3 hours after."
+        : `Couldn't save: ${label}. Check your connection and try again.`);
       await refresh();
       return false;
     } finally {

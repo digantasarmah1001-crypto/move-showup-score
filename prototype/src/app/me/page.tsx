@@ -71,6 +71,15 @@ function Profile() {
         )}
       </div>
 
+      {(db.disputes ?? []).map((pid) => {
+        const p = db.plans.find((x) => x.id === pid);
+        return p && (
+          <div key={pid} className="card soft small" data-testid="dispute-note">
+            Someone said you didn&apos;t come to <b>{p.title}</b>. You checked in, so it doesn&apos;t count against you.
+          </div>
+        );
+      })}
+
       <div className="grid2">
         <div className="card stat"><span className="muted small">Showed up</span><b>{c.total === 0 ? "No plans yet" : `${c.shows} of ${c.total}`}</b></div>
         <div className="card stat"><span className="muted small">Ratings you got</span>{avg === null ? <b>None yet</b> : <b>{avg.toFixed(1)} ★ <span className="small muted">({received.length})</span></b>}</div>
