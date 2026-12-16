@@ -4,7 +4,8 @@
 // Without it, the HW2 browser-only mode is used (each tester has their own copy).
 import { showUpBreakdown, type ScoreEvent } from "./score";
 import { seedDB, refreshDemoPlans } from "./seed";
-import { fetchDB, GROUP_RATER, REMOTE, supabase, write } from "./remote";
+import { fetchDB, GROUP_RATER, photos, REMOTE, supabase, write } from "./remote";
+import { shrinkImage } from "./image";
 import { showToast } from "./toast";
 import { locate } from "./location";
 import type { Category, DB, Join, Plan, Rating, User } from "./types";
@@ -335,20 +336,22 @@ export function cancelPlan(planId: string) {
 
 const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `p-${Math.random().toString(36).slice(2, 10)}`);
 
-export function createPlan(input: { title: string; category: Category; place: string; area: string; inMin: number; spots: number }): string {
+export function createPlan(input: { title: string; category: Category; place: string; area: string; inMin: number; spots: number; photo?: Blob }): string {
   const id = newId();
   let plan: Plan | undefined;
   commit((d) => {
     plan = { id, title: input.title.trim(), category: input.category, place: input.place.trim(), area: input.area,
-      startsAt: now(d) + input.inMin * MIN, spots: input.spots, hostId: d.me!, createdAt: now(d) };
+      startsAt: now(d) + input.inMin * MIN, spots: input.spots, hostId: d.me!, createdAt: now(d),
+      photo: input.photo ? URL.createObjectURL(input.photo) : undefined }; // shown at once, replaced by the uploaded copy
     d.plans.push(plan);
     d.events.push({ name: "post_plan", at: now(d), props: { category: input.category, inMin: input.inMin } });
   });
   // Where it meets: a suggested spot is known already; a typed one is looked up on the map first.
   void sync("your plan", async () => {
     const [lat, lng] = await locate(input.place.trim(), input.area);
-    plan = { ...plan!, lat, lng };
-    commit((d) => { const p = planById(d, id); if (p) { p.lat = lat; p.lng = lng; } });
+    const photo = input.photo ? await photos.upload(plan!.hostId, input.photo, "plan") : undefined;
+    plan = { ...plan!, lat, lng, photo };
+    commit((d) => { const p = planById(d, id); if (p) { p.lat = lat; p.lng = lng; p.photo = photo; } });
     await write.plan(plan);
   }, () => write.event("post_plan", { category: input.category, inMin: input.inMin }));
   if (!REMOTE) void locate(input.place.trim(), input.area).then(([lat, lng]) => commit((d) => { const p = planById(d, id); if (p) { p.lat = lat; p.lng = lng; } }));
@@ -448,11 +451,28 @@ export function unblockUser(userId: string) {
   return sync("the unblock", () => write.unblock(load().me!, userId));
 }
 
+// Your profile photo (live version only). Shrunk on the phone first, shown at once, then uploaded.
+// null removes it, and the coloured initial comes back.
+export async function setMyPhoto(file: Blob | null): Promise<boolean> {
+  const id = load().me;
+  if (!REMOTE || !id) return false;
+  const old = me(load())?.photo;
+  const dropOld = async () => { if (old && !old.startsWith("blob:")) await photos.remove(old).catch(() => {}); };
+  if (!file) {
+    commit((d) => { const u = userById(d, id); if (u) u.photo = undefined; });
+    return sync("your photo", () => write.profilePhoto(id, null), dropOld);
+  }
+  let blob: Blob;
+  try { blob = await shrinkImage(file); } catch (e) { showToast(e instanceof Error ? e.message : "Couldn't read that photo."); return false; }
+  commit((d) => { const u = userById(d, id); if (u) u.photo = URL.createObjectURL(blob); });
+  return sync("your photo", async () => write.profilePhoto(id, await photos.upload(id, blob, "me")), dropOld);
+}
+
 // Deletes the account and everything it made, then signs out. Browser-only mode: wipes this browser's copy.
 export async function deleteAccount(): Promise<boolean> {
   if (!REMOTE) { await resetAll(); return true; }
   try {
-    await write.deleteAccount();
+    await write.deleteAccount(load().me!);
   } catch (e) {
     console.warn("MOVE! delete failed:", e);
     showToast("Couldn't delete your account. Check your connection and try again.");

@@ -37,9 +37,9 @@ do $$ begin
   if (select count(*) from ratings) <> 2 then raise exception 'A should only read the ratings A gave'; end if;
   raise notice 'ok: A reads only the ratings A gave';
 end $$;
--- demo plans: push padel into the past; it has real people so it stays, ping-pong moves
+-- demo plans: push padel into the past; real people can still check in, so it stays; ping-pong moves
 reset role;
-update plans set starts_at = now() - interval '5 hours';
+update plans set starts_at = now() - interval '2 hours';
 update profiles set is_admin = true where id = :'A';
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'A', false);
@@ -47,7 +47,7 @@ select refresh_demo_plans() as demo_plans_moved;
 do $$ begin
   if (select starts_at from plans where id = '00000000-0000-4000-8000-0000000000a3') > now() then raise exception 'padel has real people and must keep its time'; end if;
   if (select starts_at from plans where id = '00000000-0000-4000-8000-0000000000a1') < now() then raise exception 'ping-pong should restart later'; end if;
-  raise notice 'ok: demo plans restart, plans with real people keep their time';
+  raise notice 'ok: demo plans restart, plans with real people keep their time while check-in is open';
 end $$;
 select * from admin_funnel();
 select * from admin_north_stars();
@@ -123,3 +123,37 @@ select pg_temp.expect_fail($$select delete_my_account()$$, 'delete a demo person
 set role anon;
 select keepalive() is not null as keepalive_ok;
 reset role;
+
+-- ---------- photos ----------
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'A', false);
+update profiles set photo_url = 'https://example.supabase.co/storage/v1/object/public/photos/' || :'A' || '/me.jpg' where id = :'A';
+select pg_temp.expect_fail($$update profiles set photo_url = 'https://evil.example.com/tracker.gif' where id = current_setting('request.jwt.claim.sub')::uuid$$, 'set a profile photo from an outside address');
+update profiles set photo_url = 'https://example.supabase.co/storage/v1/object/public/photos/x/y.jpg' where id = :'B';
+reset role;
+do $$ begin
+  if (select photo_url from profiles where id = '11111111-1111-4111-8111-111111111111') is null then raise exception 'a person should be able to set their own photo'; end if;
+  if (select photo_url from profiles where id = '22222222-2222-4222-8222-222222222222') is not null then raise exception 'nobody should change another person''s photo'; end if;
+  raise notice 'ok: people set only their own photo, and only from MOVE!''s photo storage';
+end $$;
+
+-- ---------- demo plans restart, and real people keep their history ----------
+reset role;
+update plans set starts_at = now() - interval '4 hours' where id = '00000000-0000-4000-8000-0000000000a3';
+insert into joins (plan_id, user_id, status) values ('00000000-0000-4000-8000-0000000000a3', :'A', 'checkedIn') on conflict (plan_id, user_id) do update set status = 'checkedIn';
+insert into ratings (plan_id, rater_id, ratee_id, showed_up, stars) values ('00000000-0000-4000-8000-0000000000a3', :'A', :'MARTA', true, 5) on conflict do nothing;
+insert into messages (plan_id, user_id, body) values ('00000000-0000-4000-8000-0000000000a3', :'A', 'see you at court 3');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'A', false);
+select refresh_demo_plans() >= 1 as restarted;
+reset role;
+do $$ declare archived uuid; begin
+  if (select starts_at from plans where id = '00000000-0000-4000-8000-0000000000a3') < now() then raise exception 'the demo plan should restart in the future'; end if;
+  if exists (select 1 from joins where plan_id = '00000000-0000-4000-8000-0000000000a3' and user_id = '11111111-1111-4111-8111-111111111111') then raise exception 'the restarted plan should not include the real person'; end if;
+  if not exists (select 1 from joins where plan_id = '00000000-0000-4000-8000-0000000000a3' and user_id = '00000000-0000-4000-8000-000000000005') then raise exception 'the demo person should be back in the restarted plan'; end if;
+  select plan_id into archived from joins where user_id = '11111111-1111-4111-8111-111111111111' and status = 'checkedIn' and plan_id <> '00000000-0000-4000-8000-0000000000a3' limit 1;
+  if archived is null or (select starts_at from plans where id = archived) > now() - interval '3 hours'
+     or not exists (select 1 from ratings where plan_id = archived) or not exists (select 1 from messages where plan_id = archived)
+  then raise exception 'the real person''s join, rating and chat should move to an archived copy'; end if;
+  raise notice 'ok: a finished demo plan restarts, and real people keep their join, rating and chat on an archived copy';
+end $$;

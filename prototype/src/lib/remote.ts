@@ -15,8 +15,8 @@ export const supabase: SupabaseClient | null = REMOTE
 const HISTORY_DAYS = 120; // plans older than this no longer move a score much (30-day half-life)
 const ms = (iso: string | null | undefined) => (iso ? new Date(iso).getTime() : undefined);
 
-type ProfileRow = { id: string; name: string; area: string; verified: boolean; hue: number; is_demo: boolean; is_admin: boolean; history: ScoreEvent[] };
-type PlanRow = { id: string; host_id: string; title: string; category: Category; place: string; area: string; starts_at: string; spots: number; image: string | null; host_checked_in_at: string | null; created_at: string; demo_offset_min: number | null; lat: number | null; lng: number | null };
+type ProfileRow = { id: string; name: string; area: string; verified: boolean; hue: number; is_demo: boolean; is_admin: boolean; history: ScoreEvent[]; photo_url: string | null };
+type PlanRow = { id: string; host_id: string; title: string; category: Category; place: string; area: string; starts_at: string; spots: number; image: string | null; host_checked_in_at: string | null; created_at: string; demo_offset_min: number | null; lat: number | null; lng: number | null; photo_url: string | null };
 type JoinRow = { plan_id: string; user_id: string; status: Join["status"]; joined_at: string; cancelled_at: string | null; checked_in_at: string | null };
 type RatingRow = { plan_id: string; rater_id: string; ratee_id: string; showed_up: boolean; stars: number | null; created_at: string };
 type ScoreRow = { user_id: string; plan_id: string; starts_at: string; showed_up: boolean; stars: number | null; votes: number };
@@ -41,7 +41,7 @@ export async function fetchDB(clockOffset: number, onDemoMoved?: () => void): Pr
   if (onDemoMoved) void sb.rpc("refresh_demo_plans").then(({ data }) => { if (Number(data) > 0) onDemoMoved(); });
   const since = new Date(Date.now() - HISTORY_DAYS * 86_400_000).toISOString();
   const [profiles, plans, joins, mine, scores, events, msgs, blocks] = await Promise.all([
-    sb.from("profiles").select("id,name,area,verified,hue,is_demo,is_admin,history"),
+    sb.from("profiles").select("id,name,area,verified,hue,is_demo,is_admin,history,photo_url"),
     sb.from("plans").select("*").gte("starts_at", since),
     sb.from("joins").select("*"),
     sb.from("ratings").select("*").eq("rater_id", uid),
@@ -55,7 +55,7 @@ export async function fetchDB(clockOffset: number, onDemoMoved?: () => void): Pr
   for (const m of check<{ plan_id: string; created_at: string }[]>(msgs)) lastMessage[m.plan_id] ??= ms(m.created_at)!;
   const users: User[] = check<ProfileRow[]>(profiles).map((p) => ({
     id: p.id, name: p.name, area: p.area, verified: p.verified, hue: p.hue,
-    history: p.is_demo ? p.history : [], isMe: p.id === uid, demo: p.is_demo, admin: p.is_admin,
+    history: p.is_demo ? p.history : [], isMe: p.id === uid, demo: p.is_demo, admin: p.is_admin, photo: p.photo_url ?? undefined,
   }));
   const ratings: Rating[] = [
     ...check<RatingRow[]>(mine).map((r) => ({ planId: r.plan_id, raterId: r.rater_id, rateeId: r.ratee_id, showedUp: r.showed_up, stars: r.stars, createdAt: ms(r.created_at)! })),
@@ -68,7 +68,7 @@ export async function fetchDB(clockOffset: number, onDemoMoved?: () => void): Pr
     users,
     plans: check<PlanRow[]>(plans).map((p): Plan => ({
       id: p.id, title: p.title, category: p.category, place: p.place, area: p.area, startsAt: ms(p.starts_at)!, spots: p.spots,
-      hostId: p.host_id, createdAt: ms(p.created_at)!, hostCheckedInAt: ms(p.host_checked_in_at), image: p.image ?? undefined, demo: p.demo_offset_min !== null, lat: p.lat ?? undefined, lng: p.lng ?? undefined,
+      hostId: p.host_id, createdAt: ms(p.created_at)!, hostCheckedInAt: ms(p.host_checked_in_at), image: p.image ?? undefined, photo: p.photo_url ?? undefined, demo: p.demo_offset_min !== null, lat: p.lat ?? undefined, lng: p.lng ?? undefined,
     })),
     joins: check<JoinRow[]>(joins).map((j): Join => ({
       planId: j.plan_id, userId: j.user_id, status: j.status, joinedAt: ms(j.joined_at)!, cancelledAt: ms(j.cancelled_at), checkedInAt: ms(j.checked_in_at),
@@ -95,7 +95,11 @@ export const write = {
   async unblock(blockerId: string, blockedId: string) {
     check(await supabase!.from("blocks").delete().eq("blocker_id", blockerId).eq("blocked_id", blockedId));
   },
-  async deleteAccount() {
+  async profilePhoto(id: string, url: string | null) {
+    check(await supabase!.from("profiles").update({ photo_url: url }).eq("id", id));
+  },
+  async deleteAccount(id: string) {
+    await photos.removeAll(id).catch(() => {}); // photos first: the folder is only theirs while the account exists
     check(await supabase!.rpc("delete_my_account"));
   },
   async event(name: string, props: Record<string, string | number | boolean> = {}) {
@@ -115,7 +119,7 @@ export const write = {
   },
   async plan(p: Plan) {
     check(await supabase!.from("plans").insert({ id: p.id, host_id: p.hostId, title: p.title, category: p.category, place: p.place,
-      area: p.area, starts_at: iso(p.startsAt), spots: p.spots, image: p.image ?? null, lat: p.lat ?? null, lng: p.lng ?? null }));
+      area: p.area, starts_at: iso(p.startsAt), spots: p.spots, image: p.image ?? null, photo_url: p.photo ?? null, lat: p.lat ?? null, lng: p.lng ?? null }));
   },
   async hostCheckIn(planId: string, at: number) {
     check(await supabase!.from("plans").update({ host_checked_in_at: iso(at) }).eq("id", planId));
@@ -185,5 +189,22 @@ export const chat = {
         (payload) => onMessage(toMessage(payload.new as MessageRow)))
       .subscribe();
     return () => { void supabase!.removeChannel(channel); };
+  },
+};
+
+// ---------- photos (Supabase Storage, bucket "photos", one folder per person) ----------
+export const photos = {
+  async upload(userId: string, blob: Blob, kind: "me" | "plan"): Promise<string> {
+    const path = `${userId}/${kind}-${Date.now().toString(36)}.jpg`;
+    check(await supabase!.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" }));
+    return supabase!.storage.from("photos").getPublicUrl(path).data.publicUrl;
+  },
+  async remove(url: string) {
+    const path = url.split("/storage/v1/object/public/photos/")[1];
+    if (path) await supabase!.storage.from("photos").remove([path]);
+  },
+  async removeAll(userId: string) {
+    const { data } = await supabase!.storage.from("photos").list(userId, { limit: 1000 });
+    if (data?.length) await supabase!.storage.from("photos").remove(data.map((f) => `${userId}/${f.name}`));
   },
 };

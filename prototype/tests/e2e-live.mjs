@@ -5,7 +5,8 @@ import { createRequire } from "node:module";
 const { chromium, devices } = createRequire(import.meta.url)("playwright");
 
 const BASE = process.argv[2] ?? "http://localhost:3100/";
-const PADEL = "00000000-0000-4000-8000-0000000000a3";
+// The demo plan the test joins: Padel 2 v 2, or another one with PLAN=<id> when Padel is busy with real people.
+const PADEL = process.env.PLAN || "00000000-0000-4000-8000-0000000000a3";
 const stamp = Date.now().toString(36);
 const accounts = [`move.test.${stamp}.a@example.com`, `move.test.${stamp}.b@example.com`];
 const PASSWORD = `Test-${stamp}-pass`;
@@ -104,7 +105,7 @@ B.page.once("dialog", (d) => d.accept());
 await B.page.goto(BASE + `plan/?id=${PADEL}`);
 await B.page.locator('[data-testid^="block-"]').first().waitFor({ timeout: 15000 });
 await B.page.waitForTimeout(1000);
-const alexId = await B.page.locator('[data-testid^="block-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")).find((x) => x && !x.endsWith("-00000000-0000-4000-8000-000000000001") && !x.endsWith("-00000000-0000-4000-8000-000000000005")));
+const alexId = await B.page.locator('[data-testid^="block-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")).find((x) => x && !x.includes("-00000000-0000-4000-8000-00000000000"))); // not a demo person
 await B.t(alexId).click();
 await settled(B.page);
 await B.page.goto(BASE + `chat/?id=${PADEL}`);
@@ -118,11 +119,23 @@ await B.page.goto(BASE + `chat/?id=${PADEL}`);
 await B.page.getByText("Perfect, see you there").waitFor({ timeout: 15000 });
 ok(true, "unblock in Profile brings A's messages back");
 
-// ---- task 2: B posts a plan, demo people join it ----
+// ---- photos: a profile photo survives a reload; a plan can carry its own photo ----
+const PHOTO = new URL("../public/img/padel.jpg", import.meta.url).pathname;
+await B.page.goto(BASE + "me/");
+await B.t("my-photo-input").setInputFiles(PHOTO);
+await B.page.locator(".card.center .avatar-photo").waitFor({ timeout: 15000 });
+await settled(B.page);
+await B.page.reload();
+await B.page.locator(".card.center .avatar-photo").waitFor({ timeout: 15000 });
+ok(/\/storage\/v1\/object\/public\/photos\//.test(await B.page.locator(".card.center .avatar-photo").getAttribute("src") ?? ""), "profile photo is uploaded and still there after a reload");
+
+// ---- task 2: B posts a plan (with a photo), demo people join it ----
 await B.page.goto(BASE);
 await B.t("post-cta").click();
 await B.t("title").fill("Live test walk");
 await B.t("cat-Walk").click();
+await B.t("plan-photo-input").setInputFiles(PHOTO);
+await B.page.locator(".photo-pick-img[src^='blob:']").waitFor();
 await B.t("starts-60").click();
 await B.t("spot-suggestion").first().click();
 await B.t("publish").click();
@@ -133,6 +146,7 @@ await B.page.reload();
 await B.page.waitForTimeout(2500);
 const going = await B.page.locator(".people .person").filter({ has: B.page.locator(".grow b") }).count();
 ok(going >= 2, `task 2: B posted a plan, saved in the database, ${going} people going after demo joins`);
+ok(/\/storage\/v1\/object\/public\/photos\//.test(await B.page.locator(".hero-art .photo").getAttribute("src") ?? ""), "the posted plan shows its own uploaded photo");
 
 // ---- task 3: A checks in and rates ----
 await A.page.goto(BASE + `plan/?id=${PADEL}`);

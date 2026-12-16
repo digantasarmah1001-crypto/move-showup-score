@@ -11,5 +11,7 @@ export type PhotoCredit = { license: string; author: string; source: string };
 export const CREDITS = credits as Record<string, PhotoCredit>;
 
 export const photoKey = (plan: Plan) => plan.image ?? CATEGORY_PHOTO[plan.category];
-export const photoSrc = (plan: Plan) => `${process.env.NEXT_PUBLIC_BASE_PATH}/img/${photoKey(plan)}.jpg`;
-export const photoCredit = (plan: Plan) => CREDITS[photoKey(plan)];
+// The host's own photo wins; otherwise the preset photo for the plan (or its category).
+export const photoSrc = (plan: Plan) => plan.photo ?? `${process.env.NEXT_PUBLIC_BASE_PATH}/img/${photoKey(plan)}.jpg`;
+export const presetSrc = (category: Category) => `${process.env.NEXT_PUBLIC_BASE_PATH}/img/${CATEGORY_PHOTO[category]}.jpg`;
+export const photoCredit = (plan: Plan): PhotoCredit | undefined => (plan.photo ? undefined : CREDITS[photoKey(plan)]);
