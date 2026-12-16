@@ -53,25 +53,5 @@
   "license": "CC BY-SA 2.0",
   "author": "LARS77722 from Barcelona, España",
   "source": "https://commons.wikimedia.org/wiki/File:Museo_Reina_Sofia_-_Madrid_(4485081030).jpg"
- },
- "scene-morning": {
-  "license": "CC0",
-  "author": "rawpixel",
-  "source": "https://www.rawpixel.com/image/5928324/photo-image-public-domain-free-city"
- },
- "scene-afternoon": {
-  "license": "CC0",
-  "author": "rawpixel",
-  "source": "https://www.rawpixel.com/image/5975195/photo-image-cloud-public-domain-ocean"
- },
- "scene-evening": {
-  "license": "CC0",
-  "author": "rawpixel",
-  "source": "https://www.rawpixel.com/image/5962997/free-public-domain-cc0-photo"
- },
- "scene-night": {
-  "license": "CC0",
-  "author": "rawpixel",
-  "source": "https://www.rawpixel.com/image/5961144/free-public-domain-cc0-photo"
  }
 }
