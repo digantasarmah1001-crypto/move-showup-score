@@ -79,12 +79,13 @@ function PlanDetail() {
     track("report", { planId: plan!.id });
     showToast("Reported. The team will review this plan.");
   }
+  // Shares this one plan: its name, time and place, and a clean link to it (no testing-tools or other settings in it).
   async function share() {
-    const url = window.location.href;
-    const text = `I'm going to ${plan!.title} at ${clock(plan!.startsAt)} (${plan!.place}). Plan on MOVE!: ${url}`;
+    const url = `${window.location.origin}${window.location.pathname}?id=${encodeURIComponent(plan!.id)}`;
+    const text = `${plan!.title}, ${clock(plan!.startsAt)} at ${plan!.place}`;
     track("share_plan", { planId: plan!.id });
-    if (navigator.share) { try { await navigator.share({ title: "My MOVE! plan", text, url }); } catch { /* cancelled */ } }
-    else { await navigator.clipboard?.writeText(text); showToast("Plan details copied. Send them to a friend."); }
+    if (navigator.share) { try { await navigator.share({ title: plan!.title, text, url }); } catch { /* cancelled */ } }
+    else { await navigator.clipboard?.writeText(`${text}\n${url}`); showToast("Plan link copied. Send it to a friend."); }
   }
 
   // ---- the one main action, pinned to the bottom ----
@@ -101,6 +102,7 @@ function PlanDetail() {
   else if (!checked && ci === "early") bar = <button className="btn" disabled>Check-in opens at {opensAt}</button>;
   else bar = <button className="btn" disabled>Check-in closed</button>;
 
+  const credit = photoCredit(plan);
   return (
     <div className="stack">
       <div className="hero-art">
@@ -109,7 +111,7 @@ function PlanDetail() {
           <img src={photoSrc(plan)} alt="" className="photo" />
         </ViewTransition>
         <span className="cat-badge" aria-hidden>{plan.category}</span>
-        {photoCredit(plan) && <Link href="/credits" className="credit">Photo: {photoCredit(plan).author} · {photoCredit(plan).license}</Link>}
+        {credit && <Link href="/credits" className="credit">Photo: {credit.author} · {credit.license}</Link>}
       </div>
       <div>
         <h1>{plan.title}</h1>

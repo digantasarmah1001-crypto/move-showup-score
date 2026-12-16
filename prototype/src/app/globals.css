@@ -422,3 +422,17 @@ h1 { letter-spacing: -.5px; }
 /* directions: the person picks their maps app */
 .maps-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .maps-row .btn { min-height: 44px; }
+.avatar-photo { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+/* photo picker on Post and Profile */
+.photo-pick { display: flex; gap: 14px; align-items: center; }
+.photo-pick-img { width: 96px; height: 72px; border-radius: var(--radius-sm); object-fit: cover; flex: none; background: var(--surface-2); }
+.photo-pick-img.empty { display: block; border: 1px dashed var(--border); }
+.photo-pick-actions { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.photo-pick-actions .btn { width: auto; padding: 8px 14px; cursor: pointer; }
+.photo-row { display: flex; gap: 12px; justify-content: center; font-size: 14px; }
+.photo-row label { cursor: pointer; }
+/* pages scroll up and down only: nothing can drag the app sideways (maps still pan inside their box) */
+html, body { overflow-x: clip; overscroll-behavior-x: none; }
+body { touch-action: pan-y pinch-zoom; }
+.app { overflow-x: clip; }
+.leaflet-container { touch-action: none; }

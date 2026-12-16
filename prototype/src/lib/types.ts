@@ -12,6 +12,7 @@ export type User = {
   isMe?: boolean;
   demo?: boolean;          // demo person, labelled in the app
   admin?: boolean;         // MOVE! team: can open the analytics funnel
+  photo?: string;          // own profile photo; none: the coloured initial
 };
 
 export type Plan = {
@@ -26,6 +27,7 @@ export type Plan = {
   createdAt: number;
   hostCheckedInAt?: number;
   image?: string;          // photo key in public/img (falls back to the category photo)
+  photo?: string;          // the host's own photo for this plan (wins over image)
   demo?: boolean;          // demo plan that restarts later today
   lat?: number;            // where it meets (HW3 map)
   lng?: number;

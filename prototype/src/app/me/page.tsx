@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { useDB } from "@/lib/useDB";
-import { deleteAccount, unblockUser, userById, REMOTE, resetAll, isCompletedFor, isNewMember, me, NEW_MEMBER_PLANS, NORTH_STAR_WINDOW_DAYS, scoreEvents, scoreOf, showUpCount } from "@/lib/store";
+import { deleteAccount, setMyPhoto, unblockUser, userById, REMOTE, resetAll, isCompletedFor, isNewMember, me, NEW_MEMBER_PLANS, NORTH_STAR_WINDOW_DAYS, scoreEvents, scoreOf, showUpCount } from "@/lib/store";
 import { showUpScore, TRUSTED_MIN } from "@/lib/score";
 import { Avatar, ScoreRing, TrustChip } from "@/components/ui";
 import { setDemoTools, useDemoTools } from "@/lib/demo";
@@ -40,7 +40,15 @@ function Profile() {
   return (
     <div className="stack">
       <div className="card center" style={{ paddingTop: 22 }}>
-        <Avatar user={user} size={64} />
+        <Avatar user={user} size={72} />
+        {REMOTE && (
+          <div className="photo-row">
+            <label className="linkbtn" style={{ margin: 0, padding: "2px 4px" }}>{user.photo ? "Change photo" : "Add a photo"}
+              <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void setMyPhoto(f); }} data-testid="my-photo-input" />
+            </label>
+            {user.photo && <button type="button" className="linkbtn" style={{ margin: 0, padding: "2px 4px" }} onClick={() => void setMyPhoto(null)} data-testid="remove-photo">Remove</button>}
+          </div>
+        )}
         <div><b style={{ fontSize: 20 }}>{user.name}</b> <span className="verified">✓ ID verified</span></div>
         <div className="muted small">{user.area} · Barcelona</div>
         <ScoreRing score={s.score} size={112} stroke={10} label={isNew ? `Your starting score ${s.score}, private until your third plan` : undefined} />

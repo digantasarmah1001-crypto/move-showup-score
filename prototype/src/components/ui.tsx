@@ -18,7 +18,8 @@ const avatarColor = (u: User) => (u.isMe ? "#1F1A17" : AVATAR_BG[Math.abs(u.hue)
 export function Avatar({ user, size = 36, badge = true }: { user: User; size?: number; badge?: boolean }) {
   return (
     <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.42, background: avatarColor(user) }} aria-hidden>
-      {user.name.slice(0, 1).toUpperCase()}
+      {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
+      {user.photo ? <img src={user.photo} alt="" className="avatar-photo" /> : user.name.slice(0, 1).toUpperCase()}
       {badge && user.verified && size >= 30 && <span className="badge">✓</span>}
     </span>
   );
