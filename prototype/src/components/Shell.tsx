@@ -7,7 +7,7 @@ import { recovery } from "@/lib/remote";
 import { NewPassword } from "./SignIn";
 import { useDB, useSaving } from "@/lib/useDB";
 import { me, now, resetClock } from "@/lib/store";
-import { Splash, splashSeen } from "./Splash";
+import { clearPendingSplash, Splash, splashSeen } from "./Splash";
 import { canLeave } from "@/lib/guard";
 import { hideToast, useToast } from "@/lib/toast";
 
@@ -64,6 +64,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   // Not for signed-out people, unfinished sign-ups, the open pages or a password reset.
   const [splash, setSplash] = useState<"wait" | "show" | "done">("wait");
   if (splash === "wait" && user && !open && !(recovering && db?.account)) setSplash(splashSeen() ? "done" : "show");
+  // No welcome screen after all (signed out, an open page, already seen): drop the early picture.
+  useEffect(() => { if (splash === "done" || (db && !user) || open) clearPendingSplash(); }, [splash, db, user, open]);
 
   // Skeleton screen while the local data loads (feels faster than a spinner).
   if (!db || (!user && !open)) return <div className="app"><div className="loading"><div className="skel" /><div className="skel" /></div></div>;

@@ -433,3 +433,7 @@ body { touch-action: pan-y pinch-zoom; }
 .meet-code { font-size: 26px; letter-spacing: 6px; font-variant-numeric: tabular-nums; }
 .meet-row input { min-width: 0; }
 .meet-row .btn { flex: none; }
+
+/* before the app has loaded: the welcome picture, already in place (see the script in layout.tsx) */
+html.splash-pending::after { content: ""; position: fixed; inset: 0; z-index: 99; background: var(--pending-art) center / cover no-repeat, var(--pending-sky); }
+@media (min-aspect-ratio: 3/5) { html.splash-pending::after { background-size: contain; } }
