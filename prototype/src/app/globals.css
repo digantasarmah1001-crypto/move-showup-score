@@ -389,3 +389,9 @@ a.card.row-between { justify-content: flex-start; }
 @media (max-width: 360px) { .controls .seg button { padding: 7px 8px; } }
 
 .block-btn { margin: 0; padding: 4px 2px; font-size: 13px; }
+
+/* the ending after rating */
+.done { text-align: center; padding-top: 16px; }
+.done .burst { display: flex; justify-content: center; color: var(--teal); font-size: 56px; animation: pop .5s cubic-bezier(.2,1.6,.4,1) both; }
+.card.finish { border-color: var(--coral); border-width: 2px; }
+.start-one { display: flex; flex-direction: column; }
