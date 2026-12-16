@@ -11,7 +11,7 @@ import { canLeave } from "@/lib/guard";
 import { hideToast, useToast } from "@/lib/toast";
 
 const OPEN_ROUTES = ["/welcome", "/join", "/tester", "/admin"];
-const TAB_ROUTES = ["/", "/plans", "/me"];
+const TAB_ROUTES = ["/", "/plans", "/me", "/done"];
 
 // Where the on-screen back button goes when there is no in-app history (e.g. a shared link).
 function parentOf(path: string) {

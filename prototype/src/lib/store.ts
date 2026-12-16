@@ -55,7 +55,7 @@ export function refresh(): Promise<void> {
   if (fetching) { again = true; return fetching; }
   const first = !loadedOnce;
   fetching = fetchDB(db?.clockOffset ?? storedClock(), first ? () => void refresh() : undefined)
-    .then((next) => { db = next; loadedOnce = true; writeCache(next); notify(); })
+    .then((next) => { db = next; if (next.account) loadedOnce = true; writeCache(next); notify(); }) // the demo refresh needs a signed-in read
     .catch(() => {
       if (!db) { db = { version: 3, me: null, users: [], plans: [], joins: [], ratings: [], events: [], clockOffset: 0, account: null }; notify(); }
       showToast("Can't reach MOVE! right now. Check your connection.");

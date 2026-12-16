@@ -43,7 +43,7 @@ function RateForm() {
     setSending(false);
     if (!ok) return; // the draft stays, so nothing is lost
     clearDraft(`rate-${plan!.id}`);
-    router.replace(`/me?before=${before}&plan=${plan!.id}`);
+    router.replace(`/done?id=${plan!.id}&before=${before}`);
   }
 
   return (
