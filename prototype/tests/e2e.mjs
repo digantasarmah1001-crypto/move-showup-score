@@ -34,6 +34,12 @@ await page.getByTestId("consent").check();
 await page.getByTestId("verify").click();
 await page.getByTestId("verified").waitFor();
 await page.getByTestId("continue").click();
+await page.getByTestId("splash").waitFor();
+const scene = await page.getByTestId("splash").getAttribute("data-scene");
+await shot("splash");
+await page.getByTestId("splash").click();
+await page.getByTestId("splash").waitFor({ state: "detached" });
+step(`welcome back screen shows (${scene}) and closes on tap`);
 await page.getByTestId("plan-p-padel").waitFor();
 await shot("tonight");
 step("signed up and landed on Tonight");
@@ -108,6 +114,7 @@ step(`task 3: rated the group, score ${delta}, completed plans ${completed}`);
 // Persistence: reload and the score and plan state survive.
 await page.reload();
 await page.getByTestId("my-score").waitFor();
+if (await page.getByTestId("splash").count()) throw new Error("welcome back screen showed twice in one visit");
 step("data survives a reload: " + (await page.getByTestId("my-score").innerText()));
 
 await page.goto(BASE + "tester/");

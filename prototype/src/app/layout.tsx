@@ -3,7 +3,7 @@ import { Schibsted_Grotesk } from "next/font/google";
 import Shell from "@/components/Shell";
 import "./globals.css";
 
-const sans = Schibsted_Grotesk({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-sans", display: "swap" });
+const sans = Schibsted_Grotesk({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-sans", display: "swap" });
 
 export const metadata: Metadata = {
   title: "MOVE! · Plans starting soon",

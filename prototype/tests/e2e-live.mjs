@@ -17,6 +17,8 @@ const browser = await chromium.launch();
 const errors = [];
 async function newPhone() {
   const ctx = await browser.newContext({ ...devices["iPhone 13"] });
+  // The welcome back screen is checked in tests/e2e.mjs; here it would only cover the buttons.
+  await ctx.addInitScript(() => sessionStorage.setItem("move-splash-seen", "1"));
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (/save failed/.test(m.text())) errors.push(m.text()); });

@@ -5,7 +5,7 @@ export default function Credits() {
   return (
     <div className="stack">
       <h1>Photo credits</h1>
-      <p className="muted small">Real photos from Wikimedia Commons, used under their free licences and cropped to fit. Thank you to the photographers.</p>
+      <p className="muted small">Real photos from Wikimedia Commons and Flickr, used under their free licences and cropped to fit. Thank you to the photographers.</p>
       <div className="card stack-sm">
         {Object.entries(CREDITS).map(([key, c]) => (
           <a key={key} href={c.source} target="_blank" rel="noreferrer" className="row-between small" style={{ borderBottom: "1px solid var(--border)", paddingBottom: 8 }}>

@@ -20,7 +20,7 @@ export default function MyPlans() {
       <section className="stack-sm">
         <h2>Coming up</h2>
         {upcoming.length === 0 ? (
-          <Empty>No plans yet. <Link href="/" style={{ color: "var(--coral-text)", fontWeight: 800 }}>Find one starting soon</Link></Empty>
+          <Empty>No plans yet. <Link href="/" style={{ color: "var(--coral-text)", fontWeight: 600 }}>Find one starting soon</Link></Empty>
         ) : upcoming.map((p) => {
           const hosting = p.hostId === db.me;
           const status = hasCheckedIn(db, p, db.me!) ? (myRatingsFor(db, p.id).length ? "Rated" : "Checked in · rate the group") : hosting ? "Hosting" : "You're in ✓";
