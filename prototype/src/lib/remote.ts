@@ -16,7 +16,7 @@ const HISTORY_DAYS = 120; // plans older than this no longer move a score much (
 const ms = (iso: string | null | undefined) => (iso ? new Date(iso).getTime() : undefined);
 
 type ProfileRow = { id: string; name: string; area: string; verified: boolean; hue: number; is_demo: boolean; is_admin: boolean; history: ScoreEvent[]; photo_url: string | null };
-type PlanRow = { id: string; host_id: string; title: string; category: Category; place: string; area: string; starts_at: string; spots: number; image: string | null; host_checked_in_at: string | null; created_at: string; demo_offset_min: number | null; lat: number | null; lng: number | null; photo_url: string | null };
+type PlanRow = { id: string; host_id: string; title: string; category: Category; place: string; area: string; starts_at: string; spots: number; image: string | null; host_checked_in_at: string | null; created_at: string; demo_offset_min: number | null; lat: number | null; lng: number | null; photo_url: string | null; cancelled_at: string | null };
 type JoinRow = { plan_id: string; user_id: string; status: Join["status"]; joined_at: string; cancelled_at: string | null; checked_in_at: string | null };
 type RatingRow = { plan_id: string; rater_id: string; ratee_id: string; showed_up: boolean; stars: number | null; created_at: string };
 type ScoreRow = { user_id: string; plan_id: string; starts_at: string; showed_up: boolean; stars: number | null; votes: number; disputed: number };
@@ -69,7 +69,7 @@ export async function fetchDB(clockOffset: number, onDemoMoved?: () => void): Pr
     users,
     plans: check<PlanRow[]>(plans).map((p): Plan => ({
       id: p.id, title: p.title, category: p.category, place: p.place, area: p.area, startsAt: ms(p.starts_at)!, spots: p.spots,
-      hostId: p.host_id, createdAt: ms(p.created_at)!, hostCheckedInAt: ms(p.host_checked_in_at), image: p.image ?? undefined, photo: p.photo_url ?? undefined, demo: p.demo_offset_min !== null, lat: p.lat ?? undefined, lng: p.lng ?? undefined,
+      hostId: p.host_id, createdAt: ms(p.created_at)!, hostCheckedInAt: ms(p.host_checked_in_at), image: p.image ?? undefined, photo: p.photo_url ?? undefined, cancelledAt: ms(p.cancelled_at), demo: p.demo_offset_min !== null, lat: p.lat ?? undefined, lng: p.lng ?? undefined,
     })),
     joins: check<JoinRow[]>(joins).map((j): Join => ({
       planId: j.plan_id, userId: j.user_id, status: j.status, joinedAt: ms(j.joined_at)!, cancelledAt: ms(j.cancelled_at), checkedInAt: ms(j.checked_in_at),
@@ -122,6 +122,10 @@ export const write = {
   async plan(p: Plan) {
     check(await supabase!.from("plans").insert({ id: p.id, host_id: p.hostId, title: p.title, category: p.category, place: p.place,
       area: p.area, starts_at: iso(p.startsAt), spots: p.spots, image: p.image ?? null, photo_url: p.photo ?? null, lat: p.lat ?? null, lng: p.lng ?? null }));
+  },
+  // The host cancels their plan; the database stamps the time and refuses joins and check-ins from then on.
+  async cancelHosted(planId: string) {
+    check(await supabase!.rpc("cancel_my_plan", { p_plan: planId }));
   },
   async hostCheckIn(planId: string, at: number) {
     check(await supabase!.from("plans").update({ host_checked_in_at: iso(at) }).eq("id", planId));

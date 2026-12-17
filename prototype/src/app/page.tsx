@@ -55,13 +55,13 @@ export default function Today() {
 
   const soon = db.plans
     // Demo plans are only for testing: real users see them only with testing tools on.
-    .filter((p) => (demoTools || !p.demo) && !isAttending(db, p, db.me) && p.startsAt > t - 15 * 60_000 && p.startsAt < t + WINDOW_H * 3600_000)
+    .filter((p) => (demoTools || !p.demo) && !p.cancelledAt && !isAttending(db, p, db.me) && p.startsAt > t - 15 * 60_000 && p.startsAt < t + WINDOW_H * 3600_000)
     .sort((a, b) => a.startsAt - b.startsAt);
   const away = (p: { lat?: number; lng?: number }) => (where.pos && p.lat !== undefined && p.lng !== undefined ? distanceKm(where.pos, [p.lat, p.lng]) : undefined);
   const nearest = sort === "nearest" && !!where.pos;
   const shown = soon.filter((p) => filter === "All" || p.category === filter)
     .sort((a, b) => (nearest ? (away(a) ?? 99) - (away(b) ?? 99) : 0));
-  const later = db.plans.filter((p) => (demoTools || !p.demo) && !isAttending(db, p, db.me) && p.startsAt >= t + WINDOW_H * 3600_000);
+  const later = db.plans.filter((p) => (demoTools || !p.demo) && !p.cancelledAt && !isAttending(db, p, db.me) && p.startsAt >= t + WINDOW_H * 3600_000);
   const pickedPlan = picked ? planById(db, picked) : undefined;
 
   function chooseSort(s: "soonest" | "nearest") {

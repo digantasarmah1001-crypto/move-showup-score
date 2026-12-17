@@ -149,6 +149,18 @@ const going = await B.page.locator(".people .person").filter({ has: B.page.locat
 ok(going >= 2, `task 2: B posted a plan, saved in the database, ${going} people going after demo joins`);
 ok(/\/storage\/v1\/object\/public\/photos\//.test(await B.page.locator(".hero-art .photo").getAttribute("src") ?? ""), "the posted plan shows its own uploaded photo");
 
+// ---- the host cancels the plan they posted: it's saved, flagged as late, and leaves Today ----
+let hostAsked = "";
+B.page.once("dialog", (d) => { hostAsked = d.message(); void d.accept(); });
+await B.t("host-cancel").click();
+await B.t("cancelled-note").waitFor({ timeout: 15000 });
+await settled(B.page);
+await B.page.reload();
+await B.t("cancelled-note").waitFor({ timeout: 15000 });
+await B.page.goto(BASE + "plans/");
+await B.page.locator('[data-testid^="cancelled-"]').first().waitFor({ timeout: 15000 });
+ok(/late cancel/.test(hostAsked), "a host can cancel their own plan: it's saved, shows as cancelled, and a late cancel is flagged");
+
 // ---- evidence: B checks in too, so A's "didn't come" about B is disputed and doesn't count ----
 await B.page.goto(BASE + `plan/?id=${PADEL}`);
 await B.t("checkin").or(B.t("jump")).first().waitFor({ timeout: 15000 });

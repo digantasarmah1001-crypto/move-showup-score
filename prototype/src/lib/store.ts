@@ -4,7 +4,7 @@
 // Without it, the HW2 browser-only mode is used (each tester has their own copy).
 import { showUpBreakdown, type ScoreEvent } from "./score";
 import { seedDB, refreshDemoPlans } from "./seed";
-import { fetchDB, GROUP_RATER, photos, REMOTE, supabase, write } from "./remote";
+import { chat, fetchDB, GROUP_RATER, photos, REMOTE, supabase, write } from "./remote";
 import { shrinkImage } from "./image";
 import { showToast } from "./toast";
 import { locate } from "./location";
@@ -144,6 +144,8 @@ function sync(label: string, ...steps: (() => Promise<unknown>)[]): Promise<bool
       const msg = e instanceof Error ? e.message : "";
       showToast(/full/i.test(msg) ? "Sorry, that plan just filled up."
         : /check-in is open/i.test(msg) ? "Check-in opens 30 minutes before the start and closes 3 hours after."
+        : /cancelled by the host/i.test(msg) ? "This plan was cancelled by the host."
+        : /already started/i.test(msg) ? "This plan has already started, so it can't be cancelled."
         : `Couldn't save: ${label}. Check your connection and try again.`);
       await refresh();
       return false;
@@ -229,6 +231,8 @@ export function scoreEvents(d: DB, userId: string): ScoreEvent[] {
       events.push({ daysAgo, showedUp, cancelledLate: false, rating });
     } else if (join?.status === "cancelled" && join.cancelledAt && plan.startsAt - join.cancelledAt < LATE_CANCEL_MIN * MIN) {
       events.push({ daysAgo, showedUp: false, cancelledLate: true, rating: null });
+    } else if (plan.hostId === userId && plan.cancelledAt && plan.startsAt - plan.cancelledAt < LATE_CANCEL_MIN * MIN) {
+      events.push({ daysAgo, showedUp: false, cancelledLate: true, rating: null }); // the host cancelled late
     }
   }
   return events;
@@ -256,13 +260,14 @@ export function myPartDone(d: DB, planId: string, userId: string) {
 }
 
 export function myPlans(d: DB) {
-  if (!d.me) return { upcoming: [] as Plan[], done: [] as Plan[] };
+  if (!d.me) return { upcoming: [] as Plan[], done: [] as Plan[], cancelled: [] as Plan[] };
   const mine = d.plans.filter((p) => isAttending(d, p, d.me));
   const finished = (p: Plan) => isCompletedFor(d, p.id, d.me!) || myPartDone(d, p.id, d.me!);
   const done = mine.filter(finished).sort((a, b) => b.startsAt - a.startsAt);
-  const upcoming = mine.filter((p) => !finished(p) && p.startsAt > now(d) - CHECKIN_CLOSES_MIN * 60_000)
+  const upcoming = mine.filter((p) => !p.cancelledAt && !finished(p) && p.startsAt > now(d) - CHECKIN_CLOSES_MIN * 60_000)
     .sort((a, b) => a.startsAt - b.startsAt);
-  return { upcoming, done };
+  const cancelled = mine.filter((p) => !!p.cancelledAt && p.startsAt > now(d) - DAY).sort((a, b) => a.startsAt - b.startsAt);
+  return { upcoming, done, cancelled };
 }
 
 export function northStar(d: DB) {
@@ -343,6 +348,21 @@ export function cancelPlan(planId: string) {
   });
   const d = load();
   return sync("leaving the plan", () => write.cancel(planId, d.me!, now(d)), () => write.event("cancel_plan", { planId, late }));
+}
+
+// The host cancels a plan they posted. Under 2 hours before the start it counts as a late cancel on their
+// record, like a guest leaving late. Everyone in the plan sees it's cancelled, and the chat says so.
+export function cancelHostedPlan(planId: string) {
+  let late = false;
+  commit((d) => {
+    const plan = planById(d, planId);
+    if (!plan || plan.hostId !== d.me || plan.cancelledAt) return;
+    plan.cancelledAt = now(d);
+    late = plan.startsAt - now(d) < LATE_CANCEL_MIN * MIN;
+    d.events.push({ name: "host_cancel", at: now(d), props: { planId, late } });
+  });
+  return sync("cancelling the plan", () => write.cancelHosted(planId), () => write.event("host_cancel", { planId, late }),
+    () => chat.send(planId, "I've cancelled this plan. Sorry, everyone.").catch(() => {}));
 }
 
 const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `p-${Math.random().toString(36).slice(2, 10)}`);

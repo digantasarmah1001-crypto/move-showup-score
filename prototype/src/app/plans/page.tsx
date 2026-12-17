@@ -12,7 +12,7 @@ export default function MyPlans() {
   const db = useDB();
   const seen = useChatSeen();
   if (!db || !me(db)) return null;
-  const { upcoming, done } = myPlans(db);
+  const { upcoming, done, cancelled } = myPlans(db);
   const t = now(db);
   return (
     <div className="stack">
@@ -42,6 +42,12 @@ export default function MyPlans() {
           );
         })}
       </section>
+      {cancelled.length > 0 && (
+        <section className="stack-sm">
+          <h2>Cancelled</h2>
+          {cancelled.map((p) => <Link key={p.id} href={`/plan?id=${p.id}`} className="card soft" data-testid={`cancelled-${p.id}`}>{p.title} <span className="muted small">({p.hostId === db.me ? "you cancelled it" : "cancelled by the host"})</span></Link>)}
+        </section>
+      )}
       {done.length > 0 && (
         <section className="stack-sm">
           <h2>Completed</h2>

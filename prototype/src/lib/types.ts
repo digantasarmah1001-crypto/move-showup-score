@@ -28,6 +28,7 @@ export type Plan = {
   hostCheckedInAt?: number;
   image?: string;          // photo key in public/img (falls back to the category photo)
   photo?: string;          // the host's own photo for this plan (wins over image)
+  cancelledAt?: number;    // the host cancelled the plan (live version)
   demo?: boolean;          // demo plan that restarts later today
   lat?: number;            // where it meets (HW3 map)
   lng?: number;
