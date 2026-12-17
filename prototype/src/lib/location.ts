@@ -35,17 +35,19 @@ export const formatDistance = (km: number) => (km < 1 ? `${Math.round(km * 10) *
 
 // A typed meeting spot is looked up on OpenStreetMap (Nominatim), limited to Barcelona.
 // Falls back to the neighbourhood's centre if nothing is found.
-export async function locate(place: string, area: string): Promise<LatLng> {
+// exact: false means the place wasn't found and the position is the neighbourhood's centre.
+export async function findPlace(place: string, area: string): Promise<{ pos: LatLng; exact: boolean }> {
   const known = knownPosition(place, "");
-  if (known) return known;
+  if (known) return { pos: known, exact: true };
   try {
     const q = encodeURIComponent(`${place}, ${area}, Barcelona`);
     const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&viewbox=2.05,41.47,2.25,41.32&bounded=1&q=${q}`, { headers: { Accept: "application/json" } });
     const [hit] = (await res.json()) as { lat: string; lon: string }[];
-    if (hit) return [Number(hit.lat), Number(hit.lon)];
+    if (hit) return { pos: [Number(hit.lat), Number(hit.lon)], exact: true };
   } catch { /* offline or rate-limited: use the neighbourhood */ }
-  return knownPosition("", area) ?? BARCELONA;
+  return { pos: knownPosition("", area) ?? BARCELONA, exact: false };
 }
+export const locate = async (place: string, area: string): Promise<LatLng> => (await findPlace(place, area)).pos;
 
 // Opens walking directions in Google Maps (or the phone's maps app).
 export const directionsUrl = (lat: number, lng: number) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking`;

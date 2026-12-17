@@ -12,6 +12,11 @@ import type { Category } from "@/lib/types";
 import { REMOTE } from "@/lib/remote";
 import { presetSrc } from "@/lib/photos";
 import { shrinkImage } from "@/lib/image";
+import dynamic from "next/dynamic";
+import { findPlace } from "@/lib/location";
+import type { LatLng } from "@/lib/places";
+
+const PinPicker = dynamic(() => import("@/components/PinPicker").then((m) => m.PinPicker), { ssr: false, loading: () => <div className="skel" style={{ height: 200 }} /> });
 
 const CATEGORIES: Category[] = ["Sport", "Drinks", "Walk", "Food", "Culture"];
 const STARTS = [30, 60, 120, 180];
@@ -28,6 +33,19 @@ export default function NewPlan() {
   const [photo, setPhoto] = useState<Blob | null>(null);
   const preview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  // Where the pin lands for the typed or picked spot. The host can drag it; a new spot looks it up again.
+  const [pin, setPin] = useState<{ for: string; pos: LatLng; exact: boolean; moved: boolean } | null>(null);
+  const spotKey = `${place.trim()}|${area}`;
+  useEffect(() => {
+    if (place.trim().length < 3) return;
+    let gone = false;
+    const timer = window.setTimeout(() => {
+      void findPlace(place.trim(), area).then((r) => { if (!gone) setPin((cur) => (cur?.for === spotKey ? cur : { for: spotKey, ...r, moved: false })); });
+    }, 600);
+    return () => { gone = true; window.clearTimeout(timer); };
+  }, [place, area, spotKey]);
+  const pinNow = pin?.for === spotKey ? pin : null;
+
   async function pickPhoto(file: File | undefined) {
     if (!file) return;
     try { setPhoto(await shrinkImage(file)); } catch (e) { showToast(e instanceof Error ? e.message : "Couldn't read that photo."); }
@@ -52,7 +70,7 @@ export default function NewPlan() {
     if (!ok || !category) return;
     setLeaveGuard(null);
     clearDraft("new-plan");
-    const id = createPlan({ title, category, place, area, inMin, spots, photo: photo ?? undefined });
+    const id = createPlan({ title, category, place, area, inMin, spots, photo: photo ?? undefined, pos: pinNow?.pos });
     // Testing tools on: a couple of demo people join within seconds, so a tester sees the plan fill up.
     if (demoTools) {
       const others = (db ? demoPeople(db) : []).slice(0, Math.min(2, spots - 1));
@@ -103,6 +121,16 @@ export default function NewPlan() {
           <button key={s} type="button" className={`pill ${place === s ? "on" : ""}`} onClick={() => set({ place: s })} data-testid="spot-suggestion">{s}</button>
         ))}</div>
         <input value={place} onChange={(e) => set({ place: e.target.value })} placeholder="Or type another spot" maxLength={120} data-testid="place" />
+        {place.trim().length >= 3 && (pinNow ? (
+          <>
+            <PinPicker pos={pinNow.pos} onMove={(pos) => setPin({ ...pinNow, pos, moved: true })} />
+            <span className="note" data-testid="pin-note">
+              {pinNow.moved ? "Pin moved. This is where people will meet you."
+                : pinNow.exact ? "Check the pin. Drag it, or tap the map, if it's not quite right."
+                : `We couldn't find that exact place, so the pin is in the middle of ${area}. Drag it, or tap the map, to where you'll meet.`}
+            </span>
+          </>
+        ) : <span className="note">Finding it on the map…</span>)}
       </div>
       <div className="field"><span>How many people, you included</span>
         <div className="stepper">
