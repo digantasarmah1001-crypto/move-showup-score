@@ -267,3 +267,26 @@ do $$ begin
   raise notice 'ok: "That''s not right" reaches the team, and only the team';
 end $$;
 reset role;
+
+-- ---------- hosts can cancel their own plan ----------
+\set R6 '77777777-7777-4777-8777-777777777776'
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'A', false);
+insert into plans (id, host_id, title, category, place, area, starts_at, spots) values (:'R6', :'A', 'Evening padel', 'Sport', 'Club Poblenou', 'Poblenou', now() + interval '20 minutes', 4);
+select set_config('request.jwt.claim.sub', :'B', false);
+insert into joins (plan_id, user_id) values (:'R6', :'B');
+select pg_temp.expect_fail($$select cancel_my_plan('77777777-7777-4777-8777-777777777776')$$, 'cancel someone else''s plan');
+select pg_temp.expect_fail($$select cancel_my_plan('66666666-6666-4666-8666-666666666663')$$, 'cancel a plan that has already started');
+select set_config('request.jwt.claim.sub', :'A', false);
+select cancel_my_plan(:'R6') is not null as host_cancelled;
+select set_config('request.jwt.claim.sub', :'B', false);
+select pg_temp.expect_fail($$update joins set status = 'checkedIn' where plan_id = '77777777-7777-4777-8777-777777777776' and user_id = auth.uid()$$, 'check in to a cancelled plan');
+delete from joins where plan_id = :'R6' and user_id = auth.uid();
+select pg_temp.expect_fail($$insert into joins (plan_id, user_id) values ('77777777-7777-4777-8777-777777777776', auth.uid())$$, 'join a cancelled plan');
+select set_config('request.jwt.claim.sub', :'A', false);
+select pg_temp.expect_fail($$update plans set host_checked_in_at = now() where id = '77777777-7777-4777-8777-777777777776'$$, 'host checks in to their own cancelled plan');
+reset role;
+do $$ begin
+  if (select cancelled_at from plans where id = '77777777-7777-4777-8777-777777777776') is null then raise exception 'the host should be able to cancel their plan'; end if;
+  raise notice 'ok: a host cancels their own plan, and it takes no joins or check-ins after that';
+end $$;

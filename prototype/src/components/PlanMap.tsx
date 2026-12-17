@@ -34,13 +34,14 @@ export function PlanMap({ pins, me, height = 360, interactive = true, onOpen }: 
       layer.current = L.layerGroup().addTo(map.current);
       box.current.dispatchEvent(new Event("map-ready"));
     });
-    return () => { cancelled = true; map.current?.remove(); map.current = null; };
+    // stop any zoom still running before removing the map (Leaflet throws "_leaflet_pos" otherwise)
+    return () => { cancelled = true; map.current?.stop(); map.current?.remove(); map.current = null; };
   }, [interactive]);
 
   // Draw the pins whenever they change.
   useEffect(() => {
     const draw = () => void import("leaflet").then((L) => {
-      if (!map.current || !layer.current) return;
+      if (!map.current || !layer.current || !box.current?.isConnected) return;
       layer.current.clearLayers();
       const points: LatLng[] = [];
       for (const { plan, label } of pins) {
@@ -51,8 +52,8 @@ export function PlanMap({ pins, me, height = 360, interactive = true, onOpen }: 
         points.push([plan.lat, plan.lng]);
       }
       if (me) { L.circleMarker(me, { radius: 8, color: "#fff", weight: 3, fillColor: "#2563eb", fillOpacity: 1 }).addTo(layer.current); points.push(me); }
-      if (points.length === 1) map.current.setView(points[0], 15);
-      else if (points.length > 1) map.current.fitBounds(points, { padding: [36, 36], maxZoom: 15 });
+      if (points.length === 1) map.current.setView(points[0], 15, { animate: false });
+      else if (points.length > 1) map.current.fitBounds(points, { padding: [36, 36], maxZoom: 15, animate: false });
     });
     if (map.current) draw();
     const el = box.current;

@@ -5,7 +5,7 @@ import { Suspense, useEffect, useRef, ViewTransition } from "react";
 import dynamic from "next/dynamic";
 import { useDB } from "@/lib/useDB";
 import {
-  attendees, blockUser, cancelPlan, checkIn, checkInState, CHECKIN_OPENS_MIN, hasCheckedIn, isAttending, isCompletedFor, myPartDone,
+  attendees, blockUser, cancelHostedPlan, cancelPlan, checkIn, checkInState, CHECKIN_OPENS_MIN, hasCheckedIn, isAttending, isCompletedFor, myPartDone,
   joinPlan, jumpToStart, LATE_CANCEL_MIN, myJoin, myRatingsFor, now, planById, REMOTE, showUpCount, spotsLeft, track, userById,
 } from "@/lib/store";
 import { Avatar, DemoTag, Empty, TrustChip } from "@/components/ui";
@@ -71,6 +71,13 @@ function PlanDetail() {
       : "Leave this plan? It starts in more than 2 hours, so your score isn't affected.";
     if (confirm(msg)) { cancelPlan(plan!.id); showToast("You left the plan"); }
   }
+  const cancelled = !!plan.cancelledAt;
+  function cancelAsHost() {
+    const msg = lateIfCancelNow
+      ? "Cancel this plan? It starts in under 2 hours, so this counts as a late cancel on your record: half a show-up on your score. Everyone who joined will see it's cancelled."
+      : "Cancel this plan? It starts in more than 2 hours, so your score isn't affected. Everyone who joined will see it's cancelled.";
+    if (confirm(msg)) { void cancelHostedPlan(plan!.id); showToast("Plan cancelled"); }
+  }
   function block(userId: string, name: string) {
     if (!confirm(`Block ${name}? You won't see each other's plans or chat messages, and neither of you can join the other's plans. ${name} isn't told. You can unblock in Profile.`)) return;
     void blockUser(userId);
@@ -92,7 +99,8 @@ function PlanDetail() {
 
   // ---- the one main action, pinned to the bottom ----
   let bar: React.ReactNode;
-  if (completed) bar = <Link href="/me" className="btn trust" data-testid="completed">✓ Completed · see my score</Link>;
+  if (cancelled) bar = <Link href="/" className="btn ghost" data-testid="cancelled-bar">Find another plan</Link>;
+  else if (completed) bar = <Link href="/me" className="btn trust" data-testid="completed">✓ Completed · see my score</Link>;
   else if (partDone) bar = (
     <>
       <div className="hint">You checked in and rated. Nothing more to do here.</div>
@@ -122,6 +130,7 @@ function PlanDetail() {
         {credit && <Link href="/credits" className="credit">Photo: {credit.author} · {credit.license}</Link>}
       </div>
       <div>
+        {cancelled && <div className="card soft small" data-testid="cancelled-note" style={{ marginBottom: 10 }}><b>Cancelled by the host.</b> Nobody can join or check in. The group chat stays open.</div>}
         <h1>{plan.title}</h1>
         <div className="facts">
           <span className="with-ic"><Icon name="clock" /> <b>{clock(plan.startsAt)}</b> {relative(plan.startsAt, t)}</span>
@@ -129,7 +138,7 @@ function PlanDetail() {
         </div>
       </div>
 
-      {attending && !completed && !partDone && (
+      {attending && !cancelled && !completed && !partDone && (
         <div className="card ok status" data-testid="joined">
           <div><b>{iAmHost ? "You're hosting ✓" : "You're in ✓"}</b>
             <span className="small muted">{checked ? " Checked in." : ci === "open" ? " Check-in is open." : ` Check-in opens at ${opensAt}, half an hour before.`}</span></div>
@@ -140,7 +149,7 @@ function PlanDetail() {
         </div>
       )}
 
-      {REMOTE && attending && !completed && (ci === "open" || checked) && <MeetCard db={db} plan={plan} />}
+      {REMOTE && attending && !cancelled && !completed && (ci === "open" || checked) && <MeetCard db={db} plan={plan} />}
 
       {plan.lat !== undefined && plan.lng !== undefined && (
         <section className="stack-sm">
@@ -190,8 +199,11 @@ function PlanDetail() {
       )}
       <div className="row-between">
         <button className="linkbtn" style={{ margin: 0 }} onClick={report} data-testid="report"><Icon name="flag" /> Report this plan</button>
-        {!iAmHost && join?.status === "joined" && ci !== "closed" && !checked && (
+        {!cancelled && !iAmHost && join?.status === "joined" && ci !== "closed" && !checked && (
           <button className="linkbtn danger" style={{ margin: 0 }} data-testid="cancel" onClick={leave}>Leave plan</button>
+        )}
+        {!cancelled && iAmHost && !plan.demo && plan.startsAt > t && !checked && (
+          <button className="linkbtn danger" style={{ margin: 0 }} data-testid="host-cancel" onClick={cancelAsHost}>Cancel plan</button>
         )}
       </div>
 
