@@ -367,7 +367,7 @@ export function cancelHostedPlan(planId: string) {
 
 const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `p-${Math.random().toString(36).slice(2, 10)}`);
 
-export function createPlan(input: { title: string; category: Category; place: string; area: string; inMin: number; spots: number; photo?: Blob }): string {
+export function createPlan(input: { title: string; category: Category; place: string; area: string; inMin: number; spots: number; photo?: Blob; pos?: [number, number] }): string {
   const id = newId();
   let plan: Plan | undefined;
   commit((d) => {
@@ -379,13 +379,13 @@ export function createPlan(input: { title: string; category: Category; place: st
   });
   // Where it meets: a suggested spot is known already; a typed one is looked up on the map first.
   void sync("your plan", async () => {
-    const [lat, lng] = await locate(input.place.trim(), input.area);
+    const [lat, lng] = input.pos ?? await locate(input.place.trim(), input.area); // the host's pin wins
     const photo = input.photo ? await photos.upload(plan!.hostId, input.photo, "plan") : undefined;
     plan = { ...plan!, lat, lng, photo };
     commit((d) => { const p = planById(d, id); if (p) { p.lat = lat; p.lng = lng; p.photo = photo; } });
     await write.plan(plan);
   }, () => write.event("post_plan", { category: input.category, inMin: input.inMin }));
-  if (!REMOTE) void locate(input.place.trim(), input.area).then(([lat, lng]) => commit((d) => { const p = planById(d, id); if (p) { p.lat = lat; p.lng = lng; } }));
+  if (!REMOTE) void (input.pos ? Promise.resolve(input.pos) : locate(input.place.trim(), input.area)).then(([lat, lng]) => commit((d) => { const p = planById(d, id); if (p) { p.lat = lat; p.lng = lng; } }));
   return id;
 }
 
