@@ -437,3 +437,11 @@ body { touch-action: pan-y pinch-zoom; }
 /* before the app has loaded: the welcome picture, already in place (see the script in layout.tsx) */
 html.splash-pending::after { content: ""; position: fixed; inset: 0; z-index: 99; background: var(--pending-art) center / cover no-repeat, var(--pending-sky); }
 @media (min-aspect-ratio: 3/5) { html.splash-pending::after { background-size: contain; } }
+.warn-text { color: var(--coral-text); font-weight: 600; }
+.ok-text { color: var(--teal); }
+.chat-input { flex-wrap: wrap; }
+.chat-warn { flex-basis: 100%; margin: 0; }
+.search-input { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px; font-size: 16px; color: var(--text); }
+.person-admin { display: grid; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.person-admin:last-child { border-bottom: 0; }
+.row-gap { display: flex; gap: 18px; }

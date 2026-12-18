@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useDB } from "@/lib/useDB";
-import { attendees, isAttending, planById, REMOTE, track, userById } from "@/lib/store";
+import { attendees, isAttending, knownCode, planById, REMOTE, track, userById } from "@/lib/store";
 import { markChatSeen } from "@/lib/chatSeen";
 import { chat, type Message } from "@/lib/remote";
 import { Avatar, AvatarStack, DemoTag } from "@/components/ui";
@@ -18,6 +18,7 @@ function Chat() {
   const [failed, setFailed] = useState(false);
   const [draft, setDraft] = useDraft(`chat-${id}`, { text: "" });
   const [sending, setSending] = useState(false);
+  const [codeBlocked, setCodeBlocked] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const plan = db ? planById(db, id) : undefined;
   const member = !!(db && plan && isAttending(db, plan, db.me));
@@ -55,6 +56,10 @@ function Chat() {
     e.preventDefault();
     const body = draft.text.trim();
     if (!body || sending) return;
+    // The plan code proves someone was there, so it's only given in person: never in the chat.
+    const code = knownCode(id);
+    if (code && new RegExp(code.split("").join("[\\s.\\-]*")).test(body)) { setCodeBlocked(true); return; }
+    setCodeBlocked(false);
     const temp: Message = { id: -Date.now(), planId: id, userId: db!.me!, body, at: Date.now(), pending: true };
     setMessages((list) => [...(list ?? []), temp]);
     setDraft({ text: "" });
@@ -102,7 +107,8 @@ function Chat() {
         <div ref={end} />
       </div>
       <form className="sticky-bar chat-input" onSubmit={send}>
-        <input value={draft.text} onChange={(e) => setDraft({ text: e.target.value.slice(0, 500) })} placeholder="Message the group" aria-label="Message" data-testid="chat-input" />
+        {codeBlocked && <p className="field-error chat-warn" role="alert" data-testid="code-blocked">Not sent: it has the plan code in it. Share the code only in person, so it shows who was really there.</p>}
+        <input value={draft.text} onChange={(e) => { setCodeBlocked(false); setDraft({ text: e.target.value.slice(0, 500) }); }} placeholder="Message the group" aria-label="Message" data-testid="chat-input" />
         <button className="btn sm" type="submit" disabled={!draft.text.trim()} style={{ width: "auto", padding: "10px 18px" }} data-testid="chat-send">Send</button>
       </form>
     </div>
