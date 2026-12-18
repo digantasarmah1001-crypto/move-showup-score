@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import { useDB } from "@/lib/useDB";
 import {
   attendees, blockUser, cancelHostedPlan, cancelPlan, checkIn, checkInState, CHECKIN_OPENS_MIN, hasCheckedIn, isAttending, isCompletedFor, myPartDone,
-  joinPlan, jumpToStart, LATE_CANCEL_MIN, myJoin, myRatingsFor, now, planById, REMOTE, showUpCount, spotsLeft, track, userById,
+  joinPlan, jumpToStart, LATE_CANCEL_MIN, me, refresh, myJoin, myRatingsFor, now, planById, REMOTE, showUpCount, spotsLeft, toRate, track, userById,
 } from "@/lib/store";
 import { Avatar, DemoTag, Empty, TrustChip } from "@/components/ui";
 import { clock, relative } from "@/lib/format";
@@ -16,7 +16,8 @@ import { useDemoTools } from "@/lib/demo";
 import { useChatSeen } from "@/lib/chatSeen";
 import { showToast } from "@/lib/toast";
 import { photoCredit, photoSrc } from "@/lib/photos";
-import { MeetCard } from "@/components/MeetCard";
+import { CodeEntry, HostCode, StartPlanButton } from "@/components/PlanCode";
+import { team } from "@/lib/remote";
 import type { Plan } from "@/lib/types";
 
 const PlanMap = dynamic(() => import("@/components/PlanMap").then((m) => m.PlanMap), { ssr: false, loading: () => <div className="skel" style={{ height: 170 }} /> });
@@ -59,7 +60,8 @@ function PlanDetail() {
   const ci = checkInState(db, plan);
   const checked = db.me ? hasCheckedIn(db, plan, db.me) : false;
   const rated = myRatingsFor(db, plan.id).length > 0;
-  const completed = db.me ? isCompletedFor(db, plan.id, db.me) : false;
+  const rateNext = REMOTE ? toRate(db, plan) : []; // live: people who checked in that you haven't rated
+  const completed = db.me ? isCompletedFor(db, plan.id, db.me) && rateNext.length === 0 : false;
   const partDone = !completed && db.me ? myPartDone(db, plan.id, db.me) : false;
   const lateIfCancelNow = plan.startsAt - t < LATE_CANCEL_MIN * 60_000;
   const unread = (db.lastMessage?.[plan.id] ?? 0) > (seen[plan.id] ?? 0);
@@ -77,6 +79,12 @@ function PlanDetail() {
       ? "Cancel this plan? It starts in under 2 hours, so this counts as a late cancel on your record: half a show-up on your score. Everyone who joined will see it's cancelled."
       : "Cancel this plan? It starts in more than 2 hours, so your score isn't affected. Everyone who joined will see it's cancelled.";
     if (confirm(msg)) { void cancelHostedPlan(plan!.id); showToast("Plan cancelled"); }
+  }
+  // The MOVE! team can cancel any plan (e.g. after a report). It isn't counted against the host.
+  async function cancelAsTeam() {
+    if (!confirm("Cancel this plan for everyone as the MOVE! team? The host isn't penalised, and the chat says the team cancelled it.")) return;
+    try { await team.cancelPlan(plan!.id); showToast("Plan cancelled"); void refresh(); }
+    catch (e) { showToast(`Couldn't cancel: ${e instanceof Error ? e.message : "try again"}`); }
   }
   function block(userId: string, name: string) {
     if (!confirm(`Block ${name}? You won't see each other's plans or chat messages, and neither of you can join the other's plans. ${name} isn't told. You can unblock in Profile.`)) return;
@@ -113,6 +121,9 @@ function PlanDetail() {
       <button className="btn" disabled={left === 0} data-testid="join" onClick={() => joinPlan(plan.id)}>{left === 0 ? "Plan is full" : "Join plan"}</button>
     </>
   );
+  else if (REMOTE && checked && rateNext.length > 0) bar = <Link href={`/rate?id=${plan.id}`} className="btn" data-testid="go-rate">{rated ? `Rate ${rateNext.length} more` : "Rate the group"}</Link>;
+  else if (REMOTE && checked) bar = <button className="btn" disabled>{iAmHost ? "Rating opens when someone checks in" : "Checked in"}</button>;
+  else if (REMOTE && ci === "open") bar = iAmHost ? <StartPlanButton plan={plan} /> : <CodeEntry plan={plan} />;
   else if (checked && !rated) bar = <Link href={`/rate?id=${plan.id}`} className="btn" data-testid="go-rate">Rate the group</Link>;
   else if (!checked && ci === "open") bar = <button className="btn trust" data-testid="checkin" onClick={() => checkIn(plan.id)}><Icon name="pin" /> I&apos;m here, check in</button>;
   else if (!checked && ci === "early") bar = <button className="btn" disabled>Check-in opens at {opensAt}</button>;
@@ -130,7 +141,7 @@ function PlanDetail() {
         {credit && <Link href="/credits" className="credit">Photo: {credit.author} · {credit.license}</Link>}
       </div>
       <div>
-        {cancelled && <div className="card soft small" data-testid="cancelled-note" style={{ marginBottom: 10 }}><b>Cancelled by the host.</b> Nobody can join or check in. The group chat stays open.</div>}
+        {cancelled && <div className="card soft small" data-testid="cancelled-note" style={{ marginBottom: 10 }}><b>{plan.cancelledBy === "team" ? "Cancelled by the MOVE! team." : "Cancelled by the host."}</b> Nobody can join or check in. The group chat stays open.</div>}
         <h1>{plan.title}</h1>
         <div className="facts">
           <span className="with-ic"><Icon name="clock" /> <b>{clock(plan.startsAt)}</b> {relative(plan.startsAt, t)}</span>
@@ -141,7 +152,7 @@ function PlanDetail() {
       {attending && !cancelled && !completed && !partDone && (
         <div className="card ok status" data-testid="joined">
           <div><b>{iAmHost ? "You're hosting ✓" : "You're in ✓"}</b>
-            <span className="small muted">{checked ? " Checked in." : ci === "open" ? " Check-in is open." : ` Check-in opens at ${opensAt}, half an hour before.`}</span></div>
+            <span className="small muted">{checked ? " Checked in." : ci === "open" ? (REMOTE ? (iAmHost ? " Start the plan to get the code people check in with." : " Check in with the host's code when you arrive.") : " Check-in is open.") : ` Check-in opens at ${opensAt}, half an hour before.`}</span></div>
           <div className="status-actions">
             <a className="btn ghost sm" href={calendarUrl(plan)} target="_blank" rel="noopener noreferrer" data-testid="calendar"><Icon name="clock" /> Add to calendar</a>
             {REMOTE && <Link className="btn ghost sm" href={`/chat?id=${plan.id}`} data-testid="open-chat">Group chat{unread && <span className="dot" aria-label="new messages" />}</Link>}
@@ -149,7 +160,7 @@ function PlanDetail() {
         </div>
       )}
 
-      {REMOTE && attending && !cancelled && !completed && (ci === "open" || checked) && <MeetCard db={db} plan={plan} />}
+      {REMOTE && iAmHost && checked && !cancelled && ci !== "closed" && <HostCode db={db} plan={plan} />}
 
       {plan.lat !== undefined && plan.lng !== undefined && (
         <section className="stack-sm">
@@ -204,6 +215,9 @@ function PlanDetail() {
         )}
         {!cancelled && iAmHost && !plan.demo && plan.startsAt > t && !checked && (
           <button className="linkbtn danger" style={{ margin: 0 }} data-testid="host-cancel" onClick={cancelAsHost}>Cancel plan</button>
+        )}
+        {REMOTE && !cancelled && !iAmHost && me(db)?.admin && (
+          <button className="linkbtn danger" style={{ margin: 0 }} data-testid="team-cancel" onClick={() => void cancelAsTeam()}>Cancel plan (team)</button>
         )}
       </div>
 

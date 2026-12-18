@@ -4,7 +4,7 @@
 // Without it, the HW2 browser-only mode is used (each tester has their own copy).
 import { showUpBreakdown, type ScoreEvent } from "./score";
 import { seedDB, refreshDemoPlans } from "./seed";
-import { chat, fetchDB, GROUP_RATER, photos, REMOTE, supabase, write } from "./remote";
+import { chat, fetchDB, GROUP_RATER, photos, planCode, REMOTE, supabase, write } from "./remote";
 import { shrinkImage } from "./image";
 import { showToast } from "./toast";
 import { locate } from "./location";
@@ -29,14 +29,13 @@ const notify = () => listeners.forEach((l) => l());
 // ---------- loading ----------
 let started = false;
 let fetching: Promise<void> | null = null;
-const storedClock = () => Number(window.localStorage.getItem(CLOCK_KEY) ?? 0) || 0;
 
 // The last data this phone saw, shown at once on the next visit while fresh data loads (no blank wait).
 const CACHE_KEY = "move-cache-v1";
 function readCache(): DB | null {
   try {
     const c = JSON.parse(window.localStorage.getItem(CACHE_KEY) ?? "null") as DB | null;
-    return c && c.version === 3 && c.account ? { ...c, clockOffset: storedClock() } : null;
+    return c && c.version === 3 && c.account ? { ...c, clockOffset: 0 } : null;
   } catch { return null; }
 }
 function writeCache(d: DB) {
@@ -50,14 +49,11 @@ export const clearCache = () => { try { window.localStorage.removeItem(CACHE_KEY
 // Re-reads the database. Several calls in a row share one request.
 // A read that started before a save could miss it, so a call during a read queues one more read.
 let again = false;
-let loadedOnce = false;
 export function refresh(): Promise<void> {
   if (!REMOTE) return Promise.resolve();
   if (fetching) { again = true; return fetching; }
-  const first = !loadedOnce;
-  fetching = fetchDB(db?.clockOffset ?? storedClock(), first ? () => void refresh() : undefined)
-    // Keep the demo clock as it is now: "Jump to start time" may have moved it while this read was on its way.
-    .then((next) => { db = { ...next, clockOffset: db?.clockOffset ?? next.clockOffset }; if (next.account) loadedOnce = true; writeCache(db); notify(); }) // the demo refresh needs a signed-in read
+  fetching = fetchDB(0) // the live app always runs on real time
+    .then((next) => { db = next; writeCache(db); notify(); })
     .catch(() => {
       if (!db) { db = { version: 3, me: null, users: [], plans: [], joins: [], ratings: [], events: [], clockOffset: 0, account: null }; notify(); }
       showToast("Can't reach MOVE! right now. Check your connection.");
@@ -146,6 +142,8 @@ function sync(label: string, ...steps: (() => Promise<unknown>)[]): Promise<bool
         : /check-in is open/i.test(msg) ? "Check-in opens 30 minutes before the start and closes 3 hours after."
         : /cancelled by the host/i.test(msg) ? "This plan was cancelled by the host."
         : /already started/i.test(msg) ? "This plan has already started, so it can't be cancelled."
+        : /suspended/i.test(msg) ? "Your account is suspended, so you can't do this."
+        : /checked in/i.test(msg) ? "Only people who checked in with the host's code can rate each other."
         : `Couldn't save: ${label}. Check your connection and try again.`);
       await refresh();
       return false;
@@ -205,8 +203,10 @@ export const hasCheckedIn = (d: DB, plan: Plan, userId: string) =>
 
 export const myRatingsFor = (d: DB, planId: string) => d.ratings.filter((r) => r.planId === planId && r.raterId === d.me);
 
-// A plan is completed for a user when they showed up and ratings went both ways.
+// Live version: who came comes from the host's plan code, so a plan is completed for someone once they checked in
+// and rated (the database says so). Browser-only version: they showed up and ratings went both ways.
 export function isCompletedFor(d: DB, planId: string, userId: string) {
+  if (REMOTE) return d.ratings.some((r) => r.planId === planId && r.raterId === GROUP_RATER && r.rateeId === userId && r.showedUp);
   const gave = d.ratings.some((r) => r.planId === planId && r.raterId === userId);
   const gotShow = d.ratings.some((r) => r.planId === planId && r.rateeId === userId && r.showedUp);
   return gave && gotShow;
@@ -231,7 +231,7 @@ export function scoreEvents(d: DB, userId: string): ScoreEvent[] {
       events.push({ daysAgo, showedUp, cancelledLate: false, rating });
     } else if (join?.status === "cancelled" && join.cancelledAt && plan.startsAt - join.cancelledAt < LATE_CANCEL_MIN * MIN) {
       events.push({ daysAgo, showedUp: false, cancelledLate: true, rating: null });
-    } else if (plan.hostId === userId && plan.cancelledAt && plan.startsAt - plan.cancelledAt < LATE_CANCEL_MIN * MIN) {
+    } else if (plan.hostId === userId && plan.cancelledAt && plan.cancelledBy !== "team" && plan.startsAt - plan.cancelledAt < LATE_CANCEL_MIN * MIN) {
       events.push({ daysAgo, showedUp: false, cancelledLate: true, rating: null }); // the host cancelled late
     }
   }
@@ -256,13 +256,21 @@ export function showUpCount(d: DB, userId: string) {
 // (Completed, for the score and the North Star, still needs someone in the plan to say you came.)
 export function myPartDone(d: DB, planId: string, userId: string) {
   const plan = planById(d, planId);
-  return !!plan && hasCheckedIn(d, plan, userId) && d.ratings.some((r) => r.planId === planId && r.raterId === userId);
+  return !!plan && hasCheckedIn(d, plan, userId) && d.ratings.some((r) => r.planId === planId && r.raterId === userId)
+    && (!REMOTE || toRate(d, plan).length === 0);
+}
+
+// Live version: the people who checked in that you haven't rated yet (you can rate only people who checked in).
+export function toRate(d: DB, plan: Plan): User[] {
+  if (!d.me || !hasCheckedIn(d, plan, d.me)) return [];
+  return attendees(d, plan).filter((u) => u.id !== d.me && hasCheckedIn(d, plan, u.id)
+    && !d.ratings.some((r) => r.planId === plan.id && r.raterId === d.me && r.rateeId === u.id));
 }
 
 export function myPlans(d: DB) {
   if (!d.me) return { upcoming: [] as Plan[], done: [] as Plan[], cancelled: [] as Plan[] };
   const mine = d.plans.filter((p) => isAttending(d, p, d.me));
-  const finished = (p: Plan) => isCompletedFor(d, p.id, d.me!) || myPartDone(d, p.id, d.me!);
+  const finished = (p: Plan) => (isCompletedFor(d, p.id, d.me!) && toRate(d, p).length === 0) || myPartDone(d, p.id, d.me!);
   const done = mine.filter(finished).sort((a, b) => b.startsAt - a.startsAt);
   const upcoming = mine.filter((p) => !p.cancelledAt && !finished(p) && p.startsAt > now(d) - CHECKIN_CLOSES_MIN * 60_000)
     .sort((a, b) => a.startsAt - b.startsAt);
@@ -389,23 +397,69 @@ export function createPlan(input: { title: string; category: Category; place: st
   return id;
 }
 
+// ---------- the host's plan code (live version) ----------
+// Codes this phone has seen, so the chat can stop one being sent there.
+const CODES_KEY = "move-plan-codes";
+export function knownCode(planId: string): string | undefined {
+  try { return (JSON.parse(window.localStorage.getItem(CODES_KEY) ?? "{}") as Record<string, string>)[planId]; } catch { return undefined; }
+}
+function rememberCode(planId: string, code: string) {
+  try {
+    const all = JSON.parse(window.localStorage.getItem(CODES_KEY) ?? "{}") as Record<string, string>;
+    window.localStorage.setItem(CODES_KEY, JSON.stringify({ ...all, [planId]: code }));
+  } catch { /* nothing to remember then */ }
+}
+
+const codeError = (e: unknown) => {
+  const m = e instanceof Error ? e.message : "";
+  return /hasn't started/i.test(m) ? "The host hasn't started the plan yet. Ask them to tap Start the plan."
+    : /too many/i.test(m) ? "Too many wrong codes for this plan. Ask the host to check you in another time."
+    : /check-in is open|start the plan from/i.test(m) ? "Check-in is open from 30 minutes before the start until 3 hours after."
+    : /cancelled/i.test(m) ? "This plan was cancelled."
+    : /suspended/i.test(m) ? "Your account is suspended."
+    : "Couldn't reach MOVE! Check your connection and try again.";
+};
+
+// The host starts the plan: they're checked in and get the code to show people who arrive.
+export async function startPlan(planId: string): Promise<{ code?: string; error?: string }> {
+  try {
+    const code = await planCode.start(planId);
+    rememberCode(planId, code);
+    commit((d) => { const p = planById(d, planId); if (p && !p.hostCheckedInAt) p.hostCheckedInAt = now(d); });
+    if (REMOTE) void write.event("check_in", { planId }).catch(() => {});
+    void refresh();
+    return { code };
+  } catch (e) { return { error: codeError(e) }; }
+}
+
+// A guest types the host's code. Wrong codes count (10 per plan).
+export async function checkInWithCode(planId: string, code: string): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const ok = await planCode.checkIn(planId, code.trim());
+    if (!ok) return { ok: false, error: "That's not the code. Check it with the host." };
+    rememberCode(planId, code.trim());
+    commit((d) => {
+      const j = d.joins.find((x) => x.planId === planId && x.userId === d.me);
+      if (j) { j.status = "checkedIn"; j.checkedInAt = now(d); }
+    });
+    void write.event("check_in", { planId }).catch(() => {});
+    void refresh();
+    return { ok: true };
+  } catch (e) { return { ok: false, error: codeError(e) }; }
+}
+
+// Browser-only version: "I'm here" checks you in on this phone.
 export function checkIn(planId: string) {
-  let hosting = false;
   commit((d) => {
     const plan = planById(d, planId);
     if (!plan || !d.me) return;
-    hosting = plan.hostId === d.me;
-    if (hosting) plan.hostCheckedInAt = now(d);
+    if (plan.hostId === d.me) plan.hostCheckedInAt = now(d);
     else {
       const j = d.joins.find((x) => x.planId === planId && x.userId === d.me);
       if (j) { j.status = "checkedIn"; j.checkedInAt = now(d); }
     }
     d.events.push({ name: "check_in", at: now(d), props: { planId } });
   });
-  const d = load();
-  return sync("your check-in",
-    () => (hosting ? write.hostCheckIn(planId, now(d)) : write.checkIn(planId, d.me!, now(d))),
-    () => write.event("check_in", { planId }));
 }
 
 // Demo control for testers: move the app clock (on this device only) to just after a plan's start.
@@ -447,7 +501,6 @@ export function submitRatings(planId: string, verdicts: { rateeId: string; showe
   const completed = verdicts.some((v) => v.showedUp);
   return sync("your ratings",
     () => write.ratings(mine),
-    () => write.demoRateBack(planId),
     () => write.event("ratings_submitted", { planId, count: verdicts.length }),
     ...(completed ? [() => write.event("plan_completed", { planId })] : []),
     () => refresh());

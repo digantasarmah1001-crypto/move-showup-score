@@ -15,11 +15,11 @@ export const supabase: SupabaseClient | null = REMOTE
 const HISTORY_DAYS = 120; // plans older than this no longer move a score much (30-day half-life)
 const ms = (iso: string | null | undefined) => (iso ? new Date(iso).getTime() : undefined);
 
-type ProfileRow = { id: string; name: string; area: string; verified: boolean; hue: number; is_demo: boolean; is_admin: boolean; history: ScoreEvent[]; photo_url: string | null };
-type PlanRow = { id: string; host_id: string; title: string; category: Category; place: string; area: string; starts_at: string; spots: number; image: string | null; host_checked_in_at: string | null; created_at: string; demo_offset_min: number | null; lat: number | null; lng: number | null; photo_url: string | null; cancelled_at: string | null };
+type ProfileRow = { id: string; name: string; area: string; verified: boolean; hue: number; is_demo: boolean; is_admin: boolean; history: ScoreEvent[]; photo_url: string | null; suspended_at: string | null };
+type PlanRow = { id: string; host_id: string; title: string; category: Category; place: string; area: string; starts_at: string; spots: number; image: string | null; host_checked_in_at: string | null; created_at: string; demo_offset_min: number | null; lat: number | null; lng: number | null; photo_url: string | null; cancelled_at: string | null; cancelled_by: "host" | "team" | null };
 type JoinRow = { plan_id: string; user_id: string; status: Join["status"]; joined_at: string; cancelled_at: string | null; checked_in_at: string | null };
 type RatingRow = { plan_id: string; rater_id: string; ratee_id: string; showed_up: boolean; stars: number | null; created_at: string };
-type ScoreRow = { user_id: string; plan_id: string; starts_at: string; showed_up: boolean; stars: number | null; votes: number; disputed: number };
+type ScoreRow = { user_id: string; plan_id: string; starts_at: string; showed_up: boolean; stars: number | null };
 type EventRow = { name: string; at: string; props: Record<string, string | number | boolean> };
 
 // One "rater" id stands for the group's combined verdict on a person, so nobody sees who gave which stars.
@@ -31,17 +31,15 @@ function check<T>(res: { data: T | null; error: { message: string } | null }): T
 }
 
 // Reads everything the signed-in person may see and shapes it like the HW2 browser database.
-export async function fetchDB(clockOffset: number, onDemoMoved?: () => void): Promise<DB> {
+export async function fetchDB(clockOffset: number): Promise<DB> {
   const sb = supabase!;
   const { data: { session } } = await sb.auth.getSession();
   const empty: DB = { version: 3, me: null, users: [], plans: [], joins: [], ratings: [], events: [], clockOffset, account: null };
   if (!session) return empty;
   const uid = session.user.id;
-  // Demo plans restart later today once they've begun. Not waited for: if any moved, the caller reads again.
-  if (onDemoMoved) void sb.rpc("refresh_demo_plans").then(({ data }) => { if (Number(data) > 0) onDemoMoved(); });
   const since = new Date(Date.now() - HISTORY_DAYS * 86_400_000).toISOString();
   const [profiles, plans, joins, mine, scores, events, msgs, blocks] = await Promise.all([
-    sb.from("profiles").select("id,name,area,verified,hue,is_demo,is_admin,history,photo_url"),
+    sb.from("profiles").select("id,name,area,verified,hue,is_demo,is_admin,history,photo_url,suspended_at"),
     sb.from("plans").select("*").gte("starts_at", since),
     sb.from("joins").select("*"),
     sb.from("ratings").select("*").eq("rater_id", uid),
@@ -55,12 +53,12 @@ export async function fetchDB(clockOffset: number, onDemoMoved?: () => void): Pr
   for (const m of check<{ plan_id: string; created_at: string }[]>(msgs)) lastMessage[m.plan_id] ??= ms(m.created_at)!;
   const users: User[] = check<ProfileRow[]>(profiles).map((p) => ({
     id: p.id, name: p.name, area: p.area, verified: p.verified, hue: p.hue,
-    history: p.is_demo ? p.history : [], isMe: p.id === uid, demo: p.is_demo, admin: p.is_admin, photo: p.photo_url ?? undefined,
+    history: p.is_demo ? p.history : [], isMe: p.id === uid, demo: p.is_demo, admin: p.is_admin, photo: p.photo_url ?? undefined, suspended: !!p.suspended_at,
   }));
   const ratings: Rating[] = [
     ...check<RatingRow[]>(mine).map((r) => ({ planId: r.plan_id, raterId: r.rater_id, rateeId: r.ratee_id, showedUp: r.showed_up, stars: r.stars, createdAt: ms(r.created_at)! })),
-    // A plan where the only votes were disputed (someone said "didn't come" about a person who checked in) doesn't count.
-    ...check<ScoreRow[]>(scores).filter((s) => s.votes > 0).map((s) => ({ planId: s.plan_id, raterId: GROUP_RATER, rateeId: s.user_id, showedUp: s.showed_up,
+    // Who came, from the host's plan code, and the stars the others gave (the database decides when they show).
+    ...check<ScoreRow[]>(scores).map((s) => ({ planId: s.plan_id, raterId: GROUP_RATER, rateeId: s.user_id, showedUp: s.showed_up,
       stars: s.stars === null ? null : Number(s.stars), createdAt: ms(s.starts_at)! })),
   ];
   return {
@@ -69,7 +67,7 @@ export async function fetchDB(clockOffset: number, onDemoMoved?: () => void): Pr
     users,
     plans: check<PlanRow[]>(plans).map((p): Plan => ({
       id: p.id, title: p.title, category: p.category, place: p.place, area: p.area, startsAt: ms(p.starts_at)!, spots: p.spots,
-      hostId: p.host_id, createdAt: ms(p.created_at)!, hostCheckedInAt: ms(p.host_checked_in_at), image: p.image ?? undefined, photo: p.photo_url ?? undefined, cancelledAt: ms(p.cancelled_at), demo: p.demo_offset_min !== null, lat: p.lat ?? undefined, lng: p.lng ?? undefined,
+      hostId: p.host_id, createdAt: ms(p.created_at)!, hostCheckedInAt: ms(p.host_checked_in_at), image: p.image ?? undefined, photo: p.photo_url ?? undefined, cancelledAt: ms(p.cancelled_at), cancelledBy: p.cancelled_by ?? undefined, demo: p.demo_offset_min !== null, lat: p.lat ?? undefined, lng: p.lng ?? undefined,
     })),
     joins: check<JoinRow[]>(joins).map((j): Join => ({
       planId: j.plan_id, userId: j.user_id, status: j.status, joinedAt: ms(j.joined_at)!, cancelledAt: ms(j.cancelled_at), checkedInAt: ms(j.checked_in_at),
@@ -80,7 +78,6 @@ export async function fetchDB(clockOffset: number, onDemoMoved?: () => void): Pr
     account: { email: session.user.email ?? null },
     lastMessage,
     blocked: check<{ blocked_id: string }[]>(blocks).map((b) => b.blocked_id),
-    disputes: (scores.data as ScoreRow[] | null ?? []).filter((s) => s.user_id === uid && s.disputed > 0).map((s) => s.plan_id),
   };
 }
 
@@ -127,17 +124,8 @@ export const write = {
   async cancelHosted(planId: string) {
     check(await supabase!.rpc("cancel_my_plan", { p_plan: planId }));
   },
-  async hostCheckIn(planId: string, at: number) {
-    check(await supabase!.from("plans").update({ host_checked_in_at: iso(at) }).eq("id", planId));
-  },
-  async checkIn(planId: string, userId: string, at: number) {
-    check(await supabase!.from("joins").update({ status: "checkedIn", checked_in_at: iso(at) }).eq("plan_id", planId).eq("user_id", userId));
-  },
   async ratings(rows: Rating[]) {
     check(await supabase!.from("ratings").upsert(rows.map((r) => ({ plan_id: r.planId, rater_id: r.raterId, ratee_id: r.rateeId, showed_up: r.showedUp, stars: r.stars }))));
-  },
-  async demoRateBack(planId: string) {
-    check(await supabase!.rpc("demo_rate_back", { p_plan: planId }));
   },
 };
 
@@ -215,17 +203,40 @@ export const photos = {
   },
 };
 
-// ---------- meet codes: two people in a plan swap 4-digit codes to prove they met ----------
-export const meet = {
-  async myCode(planId: string): Promise<string> {
-    return check<string>(await supabase!.rpc("my_meet_code", { p_plan: planId }));
+// ---------- the host's plan code: guests check in by typing it ----------
+export const planCode = {
+  // The host starts the plan: checks them in and gives the code (the same one every time).
+  async start(planId: string): Promise<string> {
+    return check<string>(await supabase!.rpc("start_plan", { p_plan: planId }));
   },
-  // The person you met, or null when the code matches nobody in the plan.
-  async confirm(planId: string, code: string): Promise<string | null> {
-    return check<string | null>(await supabase!.rpc("confirm_met", { p_plan: planId, p_code: code }));
+  // True: checked in. False: wrong code.
+  async checkIn(planId: string, code: string): Promise<boolean> {
+    return check<boolean>(await supabase!.rpc("check_in_with_code", { p_plan: planId, p_code: code }));
   },
-  async metWith(planId: string, me: string): Promise<string[]> {
-    const rows = check<{ a: string; b: string }[]>(await supabase!.from("meetings").select("a,b").eq("plan_id", planId));
-    return rows.filter((r) => r.a === me || r.b === me).map((r) => (r.a === me ? r.b : r.a));
+};
+
+// ---------- the MOVE! team (admin page). The database refuses these for everyone else. ----------
+export type Person = { id: string; name: string; area: string; joined: string; hosted: number; attended: number; no_shows: number; reports: number; suspended: boolean; is_admin: boolean };
+export type Dispute = { at: string; plan_title: string; plan_id: string; person: string; person_id: string; fixed: boolean };
+export const team = {
+  async people(search: string): Promise<Person[]> {
+    return check<Person[]>(await supabase!.rpc("admin_people", { p_search: search }));
+  },
+  async suspend(userId: string, on: boolean) {
+    check(await supabase!.rpc("admin_suspend", { p_user: userId, p_on: on }));
+  },
+  // Photos first: once the account is gone, nothing points at its folder any more.
+  async deletePerson(userId: string) {
+    await photos.removeAll(userId);
+    check(await supabase!.rpc("admin_delete_person", { p_user: userId }));
+  },
+  async cancelPlan(planId: string) {
+    check(await supabase!.rpc("admin_cancel_plan", { p_plan: planId }));
+  },
+  async markThere(planId: string, userId: string) {
+    check(await supabase!.rpc("admin_mark_there", { p_plan: planId, p_user: userId }));
+  },
+  async disputes(): Promise<Dispute[]> {
+    return check<Dispute[]>(await supabase!.rpc("admin_disputes", { p_days: 30 }));
   },
 };

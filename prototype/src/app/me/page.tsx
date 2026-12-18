@@ -78,18 +78,9 @@ function Profile() {
         const sent = db.events.some((e) => e.name === "dispute" && e.props?.planId === r.planId);
         return p && (
           <div key={r.planId} className="card soft small stack-sm" data-testid="noshow-note">
-            <span>You were marked as <b>didn&apos;t come</b> at <b>{p.title}</b>. It counts in your score.</span>
+            <span>You were marked as <b>not there</b> at <b>{p.title}</b>: you didn&apos;t check in with the host&apos;s code. It counts in your score.</span>
             {sent ? <span className="muted" data-testid="dispute-sent">Sent to the team. They&apos;ll look at it.</span>
               : <button className="linkbtn" style={{ margin: 0, padding: 0, textAlign: "left" }} onClick={() => { track("dispute", { planId: r.planId }); showToast("Sent to the team. They'll look at it."); }} data-testid="dispute">That&apos;s not right</button>}
-          </div>
-        );
-      })}
-
-      {(db.disputes ?? []).map((pid) => {
-        const p = db.plans.find((x) => x.id === pid);
-        return p && (
-          <div key={pid} className="card soft small" data-testid="dispute-note">
-            Someone said you didn&apos;t come to <b>{p.title}</b>. You checked in or met them in person, so it doesn&apos;t count against you.
           </div>
         );
       })}
@@ -114,12 +105,12 @@ function Profile() {
           {completed.map((p) => <Link key={p.id} href={`/plan?id=${p.id}`} className="card">✓ {p.title}</Link>)}
         </section>
       )}
-      {user.admin && <Link href="/admin" className="btn ghost" data-testid="admin-link">Analytics funnel</Link>}
+      {user.admin && <Link href="/admin" className="btn ghost" data-testid="admin-link">Team page</Link>}
 
-      <div className="card switch-row">
+      {!REMOTE && <div className="card switch-row">
         <span><b>Testing tools</b><br /><span className="small muted">For class tests: jump the clock to a plan&apos;s start, and demo people join plans you post.</span></span>
         <button className={`switch ${demoTools ? "on" : ""}`} role="switch" aria-checked={demoTools} aria-label="Testing tools" onClick={() => setDemoTools(!demoTools)} data-testid="demo-switch" />
-      </div>
+      </div>}
       {demoTools && <Link href="/tester" className="linkbtn" style={{ textAlign: "center" }}>Open tester page</Link>}
 
       {REMOTE && (db.blocked?.length ?? 0) > 0 && (

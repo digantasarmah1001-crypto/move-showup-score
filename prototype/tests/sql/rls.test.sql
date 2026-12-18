@@ -26,6 +26,7 @@ do $$ begin if (select count(*) from events) <> 0 then raise exception 'B can se
 -- A checks in, rates Marta (came, 5) and B (came, 4); demo people rate back
 select set_config('request.jwt.claim.sub', :'A', false);
 update joins set status = 'checkedIn', checked_in_at = now() where plan_id = :'PADEL' and user_id = auth.uid();
+reset role; update joins set status = 'checkedIn' where plan_id = :'PADEL' and user_id = :'B'; set role authenticated;  -- B was there too
 insert into ratings (plan_id, rater_id, ratee_id, showed_up, stars) values (:'PADEL', :'A', :'MARTA', true, 5), (:'PADEL', :'A', :'B', true, 4);
 select pg_temp.expect_fail($$insert into ratings (plan_id, rater_id, ratee_id, showed_up, stars) values ('00000000-0000-4000-8000-0000000000a1', auth.uid(), '00000000-0000-4000-8000-000000000001', true, 5)$$, 'rate a plan you were not part of');
 select demo_rate_back(:'PADEL') as demo_ratings_back;
@@ -158,114 +159,85 @@ do $$ declare archived uuid; begin
   raise notice 'ok: a finished demo plan restarts, and real people keep their join, rating and chat on an archived copy';
 end $$;
 
--- ---------- check-in is evidence ----------
+-- ---------- attendance by the host's plan code ----------
 \set REAL '55555555-5555-4555-8555-555555555555'
+\set LATER '55555555-5555-4555-8555-555555555556'
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'A', false);
-insert into plans (id, host_id, title, category, place, area, starts_at, spots) values (:'REAL', :'A', 'Real evening walk', 'Walk', 'Bunkers del Carmel', 'Gràcia', now() + interval '5 hours', 4);
+insert into plans (id, host_id, title, category, place, area, starts_at, spots) values
+  (:'REAL', :'A', 'Real evening walk', 'Walk', 'Bunkers del Carmel', 'Gràcia', now() + interval '10 minutes', 4),
+  (:'LATER', :'A', 'Later walk', 'Walk', 'Bunkers del Carmel', 'Gràcia', now() + interval '5 hours', 4);
+select pg_temp.expect_fail($$select start_plan('55555555-5555-4555-8555-555555555556')$$, 'start a plan hours before it begins');
 select set_config('request.jwt.claim.sub', :'B', false);
 insert into joins (plan_id, user_id) values (:'REAL', :'B');
-select pg_temp.expect_fail($$update joins set status = 'checkedIn', checked_in_at = now() + interval '5 hours' where plan_id = '55555555-5555-4555-8555-555555555555' and user_id = auth.uid()$$, 'check in hours before a real plan starts');
-reset role;
-update plans set starts_at = now() + interval '10 minutes' where id = :'REAL';
-set role authenticated;
+select pg_temp.expect_fail($$update joins set status = 'checkedIn' where plan_id = '55555555-5555-4555-8555-555555555555' and user_id = auth.uid()$$, 'check yourself in without the code');
+select pg_temp.expect_fail($$select check_in_with_code('55555555-5555-4555-8555-555555555555', '0000')$$, 'check in before the host has started the plan');
+select pg_temp.expect_fail($$select start_plan('55555555-5555-4555-8555-555555555555')$$, 'a guest starts the host''s plan');
+select pg_temp.expect_fail($$select * from plan_codes$$, 'read the plan codes table');
+select set_config('request.jwt.claim.sub', :'A', false);
+select start_plan(:'REAL') as host_code \gset
 select set_config('request.jwt.claim.sub', :'B', false);
-update joins set status = 'checkedIn', checked_in_at = now() + interval '5 hours' where plan_id = :'REAL' and user_id = auth.uid();
+select check_in_with_code(:'REAL', lpad(((:'host_code'::int + 1) % 10000)::text, 4, '0')) as wrong_code_checks_in \gset
+select check_in_with_code(:'REAL', :'host_code') as right_code_checks_in \gset
 reset role;
 do $$ begin
-  if (select checked_in_at from joins where plan_id = '55555555-5555-4555-8555-555555555555' and user_id = '22222222-2222-4222-8222-222222222222') > now() + interval '1 minute'
-  then raise exception 'the database, not the phone, should set the check-in time'; end if;
-  raise notice 'ok: a real plan''s check-in opens 30 minutes before, and the database sets the time';
+  if (select host_checked_in_at from plans where id = '55555555-5555-4555-8555-555555555555') is null then raise exception 'starting the plan should check the host in'; end if;
+  if (select status from joins where plan_id = '55555555-5555-4555-8555-555555555555' and user_id = '22222222-2222-4222-8222-222222222222') <> 'checkedIn' then raise exception 'the right code should check the guest in'; end if;
+  raise notice 'ok: the host starts the plan and gets the code; guests check in only with it';
 end $$;
--- A says B didn't come, but B checked in: disputed, so it doesn't count
+create temp table codes_check as select :'wrong_code_checks_in'::boolean as wrong_ok, :'right_code_checks_in'::boolean as right_ok;
+do $$ begin
+  if (select wrong_ok from codes_check) or not (select right_ok from codes_check) then raise exception 'a wrong code must not check you in'; end if;
+  raise notice 'ok: a wrong code doesn''t count';
+end $$;
+-- ratings: stars only between people who checked in
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'A', false);
-insert into ratings (plan_id, rater_id, ratee_id, showed_up, stars) values (:'REAL', :'A', :'B', false, null);
+insert into ratings (plan_id, rater_id, ratee_id, showed_up, stars) values (:'REAL', :'A', :'B', true, 4);
 select set_config('request.jwt.claim.sub', :'B', false);
-insert into ratings (plan_id, rater_id, ratee_id, showed_up, stars) values (:'REAL', :'B', :'A', true, 4);
-do $$ declare v int; d int; begin
-  select votes, disputed into v, d from score_rows() where user_id = '22222222-2222-4222-8222-222222222222' and plan_id = '55555555-5555-4555-8555-555555555555';
-  if v <> 0 or d <> 1 then raise exception 'a no-show vote about someone who checked in should be disputed (votes %, disputed %)', v, d; end if;
-  select votes, disputed into v, d from score_rows() where user_id = '11111111-1111-4111-8111-111111111111' and plan_id = '55555555-5555-4555-8555-555555555555';
-  if v <> 1 or d <> 0 then raise exception 'a normal vote should still count (votes %, disputed %)', v, d; end if;
-  raise notice 'ok: "didn''t come" about someone who checked in is disputed and left out of the score';
+insert into ratings (plan_id, rater_id, ratee_id, showed_up, stars) values (:'REAL', :'B', :'A', true, 5);
+do $$ declare s boolean; st numeric; begin
+  select showed_up, stars into s, st from score_rows() where user_id = '22222222-2222-4222-8222-222222222222' and plan_id = '55555555-5555-4555-8555-555555555555';
+  if not s or st <> 4 then raise exception 'a checked-in guest should count as there, with their stars'; end if;
+  raise notice 'ok: who came comes from check-ins, stars from ratings';
 end $$;
--- without a check-in, "didn't come" counts as before
+-- a no-show: someone who joined and never checked in, once check-in has closed
 reset role;
-update joins set status = 'joined', checked_in_at = null where plan_id = :'REAL' and user_id = :'B';
+insert into joins (plan_id, user_id) values (:'LATER', :'B');
+update plans set starts_at = now() - interval '4 hours' where id = :'LATER';
 set role authenticated;
-do $$ declare v int; s boolean; begin
-  select votes, showed_up into v, s from score_rows() where user_id = '22222222-2222-4222-8222-222222222222' and plan_id = '55555555-5555-4555-8555-555555555555';
-  if v <> 1 or s then raise exception 'without a check-in, a no-show vote should count'; end if;
-  raise notice 'ok: without a check-in, "didn''t come" still counts';
+select set_config('request.jwt.claim.sub', :'A', false);
+select pg_temp.expect_fail($$insert into ratings (plan_id, rater_id, ratee_id, showed_up, stars) values ('55555555-5555-4555-8555-555555555556', auth.uid(), '22222222-2222-4222-8222-222222222222', true, 5)$$, 'rate someone who never checked in');
+do $$ declare s boolean; begin
+  select showed_up into s from score_rows() where user_id = '22222222-2222-4222-8222-222222222222' and plan_id = '55555555-5555-4555-8555-555555555556';
+  if s is distinct from false then raise exception 'a guest who never checked in should be a no-show once check-in closes'; end if;
+  raise notice 'ok: no check-in by the time check-in closes is a no-show';
 end $$;
 reset role;
 
--- ---------- meet codes ----------
-\set R2 '66666666-6666-4666-8666-666666666662'
-\set R3 '66666666-6666-4666-8666-666666666663'
-\set R4 '66666666-6666-4666-8666-666666666664'
-\set R5 '66666666-6666-4666-8666-666666666665'
+-- ---------- the team: suspend, mark there, cancel, delete ----------
 set role authenticated;
-select set_config('request.jwt.claim.sub', :'A', false);
-insert into plans (id, host_id, title, category, place, area, starts_at, spots) values (:'R2', :'A', 'Coffee and a chat', 'Drinks', 'Plaça del Sol', 'Gràcia', now() + interval '10 minutes', 4);
 select set_config('request.jwt.claim.sub', :'B', false);
-insert into joins (plan_id, user_id) values (:'R2', :'B');
-select my_meet_code(:'R2') as b_code \gset
+select pg_temp.expect_fail($$select * from admin_people()$$, 'list people without being on the team');
+select pg_temp.expect_fail($$select admin_suspend('11111111-1111-4111-8111-111111111111', true)$$, 'suspend someone without being on the team');
+select set_config('request.jwt.claim.sub', :'A', false);
+select admin_mark_there(:'LATER', :'B');
+do $$ begin
+  if (select status from joins where plan_id = '55555555-5555-4555-8555-555555555556' and user_id = '22222222-2222-4222-8222-222222222222') <> 'checkedIn' then raise exception 'the team should be able to mark someone as there'; end if;
+  if (select count(*) from admin_people('') where name = 'Bea B') > 1 then raise exception 'odd'; end if;
+  raise notice 'ok: the team can mark someone as there after check-in closed';
+end $$;
+select admin_suspend(:'B', true);
+select set_config('request.jwt.claim.sub', :'B', false);
+select pg_temp.expect_fail($$insert into plans (id, host_id, title, category, place, area, starts_at, spots) values (gen_random_uuid(), auth.uid(), 'Sneaky plan', 'Walk', 'Somewhere', 'Gràcia', now() + interval '2 hours', 4)$$, 'post a plan while suspended');
+select pg_temp.expect_fail($$insert into messages (plan_id, body) values ('55555555-5555-4555-8555-555555555555', 'hello')$$, 'chat while suspended');
 select set_config('request.jwt.claim.sub', :'A', false);
 do $$ begin
-  if exists (select 1 from meet_codes where user_id = '22222222-2222-4222-8222-222222222222') then raise exception 'nobody should read another person''s meet code'; end if;
-  raise notice 'ok: only you can read your own meet code';
+  if not exists (select 1 from admin_people('') where suspended) then raise exception 'the team should see who is suspended'; end if;
+  raise notice 'ok: a suspended person can''t post or chat, and the team sees it';
 end $$;
-select confirm_met(:'R2', lpad(((:'b_code'::int + 1) % 10000)::text, 4, '0')) is null as wrong_code_matches_nobody;
-select confirm_met(:'R2', :'b_code') = :'B'::uuid as right_code_matches_b;
-do $$ begin
-  if not exists (select 1 from meetings where plan_id = '66666666-6666-4666-8666-666666666662') then raise exception 'a matching code should record the meeting'; end if;
-  if not exists (select 1 from joins where plan_id = '66666666-6666-4666-8666-666666666662' and user_id = '22222222-2222-4222-8222-222222222222' and status = 'checkedIn')
-     or (select host_checked_in_at from plans where id = '66666666-6666-4666-8666-666666666662') is null then raise exception 'meeting should check both people in'; end if;
-  raise notice 'ok: typing someone''s code records that you met and checks you both in';
-end $$;
-select set_config('request.jwt.claim.sub', :'C', false);
-select pg_temp.expect_fail($$select my_meet_code('66666666-6666-4666-8666-666666666662')$$, 'get a meet code for a plan you are not in');
--- A says B didn't come after they met: ignored
-select set_config('request.jwt.claim.sub', :'A', false);
-insert into ratings (plan_id, rater_id, ratee_id, showed_up, stars) values (:'R2', :'A', :'B', false, null);
-select set_config('request.jwt.claim.sub', :'B', false);
-insert into ratings (plan_id, rater_id, ratee_id, showed_up, stars) values (:'R2', :'B', :'A', true, 5);
-do $$ declare v int; begin
-  select votes into v from score_rows() where user_id = '22222222-2222-4222-8222-222222222222' and plan_id = '66666666-6666-4666-8666-666666666662';
-  if v <> 0 then raise exception '"didn''t come" between two people who met should not count'; end if;
-  raise notice 'ok: "didn''t come" between two people who met in person doesn''t count';
-end $$;
-
--- ---------- repeat false reporters ----------
-reset role;
-insert into plans (id, host_id, title, category, place, area, starts_at, spots, host_checked_in_at) values
-  (:'R3', :'B', 'Run one', 'Sport', 'Bogatell beach', 'Poblenou', now() - interval '1 day', 4, now() - interval '1 day'),
-  (:'R4', :'B', 'Run two', 'Sport', 'Bogatell beach', 'Poblenou', now() - interval '1 day', 4, now() - interval '1 day'),
-  (:'R5', :'B', 'Run three', 'Sport', 'Bogatell beach', 'Poblenou', now() - interval '1 day', 4, null);
-insert into joins (plan_id, user_id) values (:'R3', :'A'), (:'R4', :'A'), (:'R5', :'A');
-insert into ratings (plan_id, rater_id, ratee_id, showed_up, stars) values
-  (:'R3', :'A', :'B', false, null), (:'R4', :'A', :'B', false, null), (:'R5', :'A', :'B', false, null),
-  (:'R3', :'B', :'A', true, 5), (:'R4', :'B', :'A', true, 5), (:'R5', :'B', :'A', true, 5);
-set role authenticated;
-select set_config('request.jwt.claim.sub', :'A', false);
-do $$ declare v int; d int; begin
-  -- B didn't check in to run three, but A has 3 "didn't come" votes against evidence (R2, R3, R4), so A's vote there doesn't count
-  select votes, disputed into v, d from score_rows() where user_id = '22222222-2222-4222-8222-222222222222' and plan_id = '66666666-6666-4666-8666-666666666665';
-  if v <> 0 or d <> 0 then raise exception 'a flagged rater''s "didn''t come" should not count (votes %, disputed %)', v, d; end if;
-  if not exists (select 1 from admin_rater_flags() where flagged and against_evidence >= 3) then raise exception 'the team should see the flagged rater'; end if;
-  raise notice 'ok: after 3 "didn''t come" votes against evidence, a rater''s "didn''t come" stops counting, and the team sees it';
-end $$;
--- disputes reach the team
-select set_config('request.jwt.claim.sub', :'B', false);
-insert into events (name, props) values ('dispute', jsonb_build_object('planId', :'R5'));
-select pg_temp.expect_fail($$select * from admin_disputes()$$, 'read disputes without being on the team');
-select set_config('request.jwt.claim.sub', :'A', false);
-do $$ begin
-  if not exists (select 1 from admin_disputes() where plan_title = 'Run three') then raise exception 'the team should see disputes'; end if;
-  raise notice 'ok: "That''s not right" reaches the team, and only the team';
-end $$;
+select admin_suspend(:'B', false);
+select pg_temp.expect_fail($$select admin_suspend('11111111-1111-4111-8111-111111111111', true)$$, 'the team suspends its own account');
 reset role;
 
 -- ---------- hosts can cancel their own plan ----------
@@ -276,8 +248,8 @@ insert into plans (id, host_id, title, category, place, area, starts_at, spots) 
 select set_config('request.jwt.claim.sub', :'B', false);
 insert into joins (plan_id, user_id) values (:'R6', :'B');
 select pg_temp.expect_fail($$select cancel_my_plan('77777777-7777-4777-8777-777777777776')$$, 'cancel someone else''s plan');
-select pg_temp.expect_fail($$select cancel_my_plan('66666666-6666-4666-8666-666666666663')$$, 'cancel a plan that has already started');
 select set_config('request.jwt.claim.sub', :'A', false);
+select pg_temp.expect_fail($$select cancel_my_plan('55555555-5555-4555-8555-555555555556')$$, 'cancel a plan that has already started');
 select cancel_my_plan(:'R6') is not null as host_cancelled;
 select set_config('request.jwt.claim.sub', :'B', false);
 select pg_temp.expect_fail($$update joins set status = 'checkedIn' where plan_id = '77777777-7777-4777-8777-777777777776' and user_id = auth.uid()$$, 'check in to a cancelled plan');
@@ -289,4 +261,25 @@ reset role;
 do $$ begin
   if (select cancelled_at from plans where id = '77777777-7777-4777-8777-777777777776') is null then raise exception 'the host should be able to cancel their plan'; end if;
   raise notice 'ok: a host cancels their own plan, and it takes no joins or check-ins after that';
+end $$;
+
+-- ---------- the team: disputes, cancelling any plan, deleting an account ----------
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'B', false);
+insert into events (name, props) values ('dispute', jsonb_build_object('planId', :'REAL'));
+select pg_temp.expect_fail($$select * from admin_disputes()$$, 'read disputes without being on the team');
+select pg_temp.expect_fail($$select admin_cancel_plan('55555555-5555-4555-8555-555555555555')$$, 'cancel any plan without being on the team');
+select set_config('request.jwt.claim.sub', :'A', false);
+select admin_cancel_plan(:'REAL');
+do $$ begin
+  if not exists (select 1 from admin_disputes() where person_id = '22222222-2222-4222-8222-222222222222') then raise exception 'the team should see disputes'; end if;
+  if (select cancelled_by from plans where id = '55555555-5555-4555-8555-555555555555') <> 'team' then raise exception 'the team should be able to cancel any plan'; end if;
+  raise notice 'ok: the team sees disputes and can cancel any plan (the host isn''t blamed)';
+end $$;
+select admin_delete_person(:'B');
+reset role;
+do $$ begin
+  if exists (select 1 from profiles where id = '22222222-2222-4222-8222-222222222222') or exists (select 1 from auth.users where id = '22222222-2222-4222-8222-222222222222')
+  then raise exception 'the team should be able to delete an account'; end if;
+  raise notice 'ok: the team can delete an account and everything in it';
 end $$;

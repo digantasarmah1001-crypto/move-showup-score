@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useDB } from "@/lib/useDB";
-import { me, northStar, REMOTE, resetAll, resetClock } from "@/lib/store";
+import { me, northStar, REMOTE, resetAll } from "@/lib/store";
 
 // Funnel steps tracked for the user test (HW3: the analytics dashboard).
 const FUNNEL = ["signup", "view_plan", "join_plan", "post_plan", "check_in", "ratings_submitted", "plan_completed"];
@@ -19,10 +19,8 @@ export default function Tester() {
       <h1>Tester tools</h1>
       {REMOTE && (
         <>
-          <p className="muted small">For the person running the test. Data is saved to the shared database; the demo clock is only on this phone.</p>
-          <button className="btn ghost" onClick={resetClock}>Set the demo clock back to real time</button>
-          {me(db)?.admin && <Link href="/admin" className="btn ghost">Analytics funnel (team only)</Link>}
-          <button className="btn ghost" data-testid="reset" onClick={() => void resetAll()}>Sign out for the next tester</button>
+          <p className="muted small">Tester tools are only in the class demo version. This app is for real plans.</p>
+          {me(db)?.admin && <Link href="/admin" className="btn ghost">Team page</Link>}
           <Link href="/" className="muted small center-text">Back to the app</Link>
         </>
       )}

@@ -6,7 +6,7 @@ import { useDemoTools } from "@/lib/demo";
 import { recovery } from "@/lib/remote";
 import { NewPassword } from "./SignIn";
 import { useDB, useSaving } from "@/lib/useDB";
-import { me, now, resetClock } from "@/lib/store";
+import { me, now, resetAll, resetClock } from "@/lib/store";
 import { clearPendingSplash, Splash, splashSeen } from "./Splash";
 import { canLeave } from "@/lib/guard";
 import { hideToast, useToast } from "@/lib/toast";
@@ -72,6 +72,15 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
   // Came back from a password-reset link: choose the new password before anything else.
   if (recovering && db.account) return <div className="app"><main className="content"><NewPassword /></main><ToastHost /></div>;
+
+  // Suspended by the team: nothing else in the app until it's lifted.
+  if (user?.suspended && !path.startsWith("/welcome")) return (
+    <div className="app"><main className="content"><div className="stack" data-testid="suspended">
+      <h1>Your account is suspended</h1>
+      <p className="muted">The MOVE! team suspended your account, so you can&apos;t post, join, chat or rate for now. Your plans that hadn&apos;t started were cancelled without any effect on your score.</p>
+      <button className="btn ghost" onClick={() => void resetAll()}>Sign out</button>
+    </div></main><ToastHost /></div>
+  );
 
   // The welcome screen is the first thing the app shows: full screen, no header or tabs.
   if (path.startsWith("/welcome")) return <div className="app app-welcome">{children}</div>;

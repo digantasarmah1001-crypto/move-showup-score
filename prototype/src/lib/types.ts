@@ -13,6 +13,7 @@ export type User = {
   demo?: boolean;          // demo person, labelled in the app
   admin?: boolean;         // MOVE! team: can open the analytics funnel
   photo?: string;          // own profile photo; none: the coloured initial
+  suspended?: boolean;     // suspended by the MOVE! team (live version)
 };
 
 export type Plan = {
@@ -28,7 +29,8 @@ export type Plan = {
   hostCheckedInAt?: number;
   image?: string;          // photo key in public/img (falls back to the category photo)
   photo?: string;          // the host's own photo for this plan (wins over image)
-  cancelledAt?: number;    // the host cancelled the plan (live version)
+  cancelledAt?: number;    // the plan was cancelled (live version)
+  cancelledBy?: "host" | "team"; // the team cancelling a plan isn't the host's fault
   demo?: boolean;          // demo plan that restarts later today
   lat?: number;            // where it meets (HW3 map)
   lng?: number;
@@ -68,6 +70,5 @@ export type DB = {
   clockOffset: number;    // demo control: lets a tester jump to a plan's start time
   account?: { email: string | null } | null; // HW3: signed-in account (null = signed out); absent in browser-only mode
   lastMessage?: Record<string, number>;
-  disputes?: string[];                       // plans where someone said you didn't come although you checked in
-  blocked?: string[];                        // HW3: people you blocked (you don't see each other's plans or messages)      // HW3: newest chat message from someone else, per plan you're in
+  blocked?: string[];                        // HW3: people you blocked (you don't see each other's plans or messages)
 };
